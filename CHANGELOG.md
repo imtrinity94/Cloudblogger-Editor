@@ -2,6 +2,11 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.1.5 — 2026-12-09
+
+### Changed
+- The side pane (API Explorer and Properties) starts **hidden**; click the "API Explorer" rail on the right to open it. Your choice is still remembered.
+
 ## 3.1.4 — 2026-12-09
 
 ### Added

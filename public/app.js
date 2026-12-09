@@ -245,8 +245,9 @@
     });
 
     // Side pane: hide it to a slim rail, or widen it for long class and member names. Remembered.
-    var side = { hidden: false, wide: false };
-    try { side = JSON.parse(localStorage.getItem("cbe.side")) || side; } catch (e) { /* ignore */ }
+    // Hidden by default; the rail on the right brings it back.
+    var side = { hidden: true, wide: false };
+    try { side = JSON.parse(localStorage.getItem("cbe.side2")) || side; } catch (e) { /* ignore */ }
     function paintSide() {
         document.body.classList.toggle("cbe-side-hidden", !!side.hidden);
         document.body.classList.toggle("cbe-side-wide", !!side.wide);
@@ -254,7 +255,7 @@
         var w = byId("sideWide");
         w.setAttribute("aria-pressed", String(!!side.wide));
         w.title = side.wide ? "Narrow the side pane" : "Widen the side pane";
-        try { localStorage.setItem("cbe.side", JSON.stringify(side)); } catch (e) { /* ignore */ }
+        try { localStorage.setItem("cbe.side2", JSON.stringify(side)); } catch (e) { /* ignore */ }
         if (editor) editor.layout();
     }
     byId("sideHide").addEventListener("click", function () { side.hidden = true; paintSide(); });
