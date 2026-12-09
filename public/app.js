@@ -26,6 +26,25 @@
         "//   - System, Server, VcPlugin, RESTHost... are mocked (see the Mocks tab)\n\n" +
         "System.log(\"Hello\");\n";
 
+    // A link can open a script: #code=<base64url, UTF-8>&v=8x|9x|91x|all&run=1&embed=1&title=...
+    // Link mode never overwrites the visitor's saved script.
+    var link = readLink();
+    function readLink() {
+        var h = (location.hash || "").replace(/^#/, "");
+        if (h.indexOf("code=") === -1) return null;
+        var q = {};
+        h.split("&").forEach(function (kv) {
+            var i = kv.indexOf("=");
+            if (i > 0) q[kv.substr(0, i)] = decodeURIComponent(kv.substr(i + 1));
+        });
+        try {
+            var b64 = q.code.replace(/-/g, "+").replace(/_/g, "/");
+            while (b64.length % 4) b64 += "=";
+            q.code = decodeURIComponent(escape(atob(b64)));
+        } catch (e) { return null; }
+        return q;
+    }
+
     var state = load() || {
         version: "9x",
         sample: "rw-naming",
@@ -33,6 +52,15 @@
         inputs: [],
         fixtureText: null
     };
+
+    if (link) {
+        state.code = link.code;
+        state.inputs = [];
+        state.sample = "link";
+        if (link.v && link.v !== "all" && ["8x", "9x", "91x"].indexOf(link.v) !== -1) state.version = link.v;
+        if (link.v === "all") state.version = "91x";
+        if (link.embed === "1") document.body.classList.add("cbe-embed");
+    }
 
     var els = {
         runBtn: byId("runBtn"),
@@ -87,6 +115,7 @@
     }
     var saveTimer = null;
     function save() {
+        if (link) return;
         clearTimeout(saveTimer);
         saveTimer = setTimeout(function () {
             try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* private mode */ }
@@ -690,6 +719,7 @@
             .then(function () {
                 idle("ready", "Ready");
                 refreshButtons();
+                if (link && link.run === "1") run(link.v === "all" ? ENGINES : [state.version]);
             });
     }
 
@@ -704,6 +734,16 @@
 
     renderSidebar();
     renderIo();
+    if (link) {
+        var note = byId("linkNote");
+        note.textContent = link.title ? "Opened from a link: " + link.title : "Opened from a link (not saved in this browser)";
+        note.hidden = false;
+        if (link.embed === "1") {
+            var full = byId("openFull");
+            full.href = location.href.replace(/&?embed=1/, "").replace(/&?run=1/, "");
+            full.hidden = false;
+        }
+    }
 
     Promise.all([
         fetchText("engine/vro-mocks.js"),

@@ -466,3 +466,13 @@ body.cbe-fullscreen .cbe-icon-btn .ico-shrink { display: inline; }
 .api-row:hover .api-ins { visibility: visible; }
 .api-mdesc { flex-basis: 100%; color: var(--muted); font-size: 12px; line-height: 1.45; white-space: pre-wrap; }
 .api-loading { color: var(--muted); padding: 8px 0; }
+
+/* Link and embed mode (#code=...&embed=1): a compact runner for pages such as the VCF Orchestrator Guide. */
+.cbe-link-note { font-size: 12px; opacity: 0.75; margin-left: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cbe-open-full { text-decoration: none; }
+body.cbe-embed .cbe-banner,
+body.cbe-embed .cbe-nav,
+body.cbe-embed #themeBtn,
+body.cbe-embed #enlargeBtn { display: none; }
+body.cbe-embed .cbe-header { padding: 6px 12px; font-size: 14px; }
+body.cbe-embed .cbe-header .logo { width: 18px; height: 18px; }

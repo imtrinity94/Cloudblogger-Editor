@@ -2,6 +2,13 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 2.3.0 — 2026-12-09
+
+### Added
+- **Open a script from a link:** `#code=<base64url UTF-8>` loads the script, `v=8x|9x|91x|all` picks the engine (`all` runs on 8.x, 9.0 and 9.1 side by side), `run=1` runs it once the engine is ready, and `title=` names it in the header. A script opened from a link is never saved over the visitor's own script.
+- **Embed mode** (`embed=1`): a compact runner for other pages, without the info bar, script list or theme button, and with an "Open full editor" link.
+- `guide-demo.html`: a mock-up of both options for the VCF Orchestrator Guide's code samples.
+
 ## 2.2.0 — 2026-11-20
 
 ### Added
