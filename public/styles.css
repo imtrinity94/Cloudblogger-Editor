@@ -5,10 +5,11 @@
  * Light is the default, as in Orchestrator; body[cds-theme="dark"] is the dark palette.
  */
 
-@font-face { font-family: Metropolis; font-weight: 400; font-display: swap; src: url(fonts/metropolis-latin-400-normal.woff2) format("woff2"); }
-@font-face { font-family: Metropolis; font-weight: 500; font-display: swap; src: url(fonts/metropolis-latin-500-normal.woff2) format("woff2"); }
-@font-face { font-family: Metropolis; font-weight: 600; font-display: swap; src: url(fonts/metropolis-latin-600-normal.woff2) format("woff2"); }
-@font-face { font-family: Metropolis; font-weight: 700; font-display: swap; src: url(fonts/metropolis-latin-700-normal.woff2) format("woff2"); }
+/* The Metropolis build Clarity ships (@clr/ui, MIT): the same faces Orchestrator 9.1 loads. */
+@font-face { font-family: Metropolis; font-weight: 200; font-style: normal; font-display: swap; src: url(fonts/metropolis-200.woff) format("woff"); }
+@font-face { font-family: Metropolis; font-weight: 400; font-style: normal; font-display: swap; src: url(fonts/metropolis-400.woff) format("woff"); }
+@font-face { font-family: Metropolis; font-weight: 500; font-style: normal; font-display: swap; src: url(fonts/metropolis-500.woff) format("woff"); }
+@font-face { font-family: Metropolis; font-weight: 600; font-style: normal; font-display: swap; src: url(fonts/metropolis-600.woff) format("woff"); }
 
 :root {
     --sans: Metropolis, "Avenir Next", "Helvetica Neue", Arial, sans-serif;
@@ -367,7 +368,7 @@ body[cds-theme="dark"] .cbe-head-icon .ico-moon { display: none; }
 .api-plugin-btn {
     display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 4px;
     border: 0; background: none; cursor: pointer; text-align: left;
-    font: 700 13px/16px var(--sans); color: var(--text-strong);
+    font: 600 13px/16px var(--sans); color: var(--text-strong);
 }
 .api-plugin-btn .chev { width: 12px; color: var(--muted); font-size: 11px; }
 .api-plugin-btn .tag, .api-cls .tag { margin-left: auto; font: 11px var(--sans); color: var(--muted); }

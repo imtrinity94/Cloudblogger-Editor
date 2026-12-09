@@ -48,6 +48,5 @@ data files of <https://github.com/imtrinity94/modern-vroapi> (published at
 
 ## Metropolis (font)
 
-`public/fonts/metropolis-*.woff2` come from the `@fontsource/metropolis` package (Metropolis by Chris Simpson),
-released into the public domain under the Unlicense; see `public/fonts/LICENSE-metropolis.txt`.
-
+`public/fonts/metropolis-*.woff` are the Metropolis faces (by Chris Simpson) embedded in Clarity's
+`@clr/ui` 17.0.0 stylesheet, distributed under the MIT License. Metropolis itself is free for any use.

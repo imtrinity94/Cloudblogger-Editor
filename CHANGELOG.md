@@ -2,6 +2,11 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.1.1 — 2026-12-09
+
+### Fixed
+- **Fonts now match Orchestrator.** 3.1.0 used a different Metropolis build (Fontsource) that renders wider and harsher on Windows. The editor now loads the Metropolis faces Clarity itself ships (from `@clr/ui`, MIT), the same 200/400/500/600 set the Orchestrator 9.1 UI loads, and no longer asks for a 700 weight that the browser had to fake.
+
 ## 3.1.0 — 2026-12-09
 
 ### Changed
