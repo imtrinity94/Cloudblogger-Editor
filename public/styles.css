@@ -479,7 +479,6 @@ body.cbe-fullscreen .cbe-icon-btn .ico-shrink { display: inline; }
 
 /* Link and embed mode (#code=...&embed=1): a compact runner for pages such as the VCF Orchestrator Guide. */
 .cbe-link-note { font-size: 12px; opacity: 0.75; margin-left: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cbe-open-full { text-decoration: none; }
 body.cbe-embed .cbe-banner,
 body.cbe-embed .cbe-nav,
 body.cbe-embed #themeBtn,

@@ -763,11 +763,6 @@
         var note = byId("linkNote");
         note.textContent = link.title ? "Opened from a link: " + link.title : "Opened from a link (not saved in this browser)";
         note.hidden = false;
-        if (link.embed === "1") {
-            var full = byId("openFull");
-            full.href = location.href.replace(/&?embed=1/, "").replace(/&?run=1/, "");
-            full.hidden = false;
-        }
     }
 
     Promise.all([

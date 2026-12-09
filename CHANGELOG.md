@@ -2,6 +2,11 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 2.5.2 — 2026-12-09
+
+### Removed
+- The "Open full editor" link in embed mode's header. Pages that embed the runner link to the editor from their own code blocks instead.
+
 ## 2.5.1 — 2026-12-09
 
 ### Changed
