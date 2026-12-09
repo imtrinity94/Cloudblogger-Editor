@@ -224,6 +224,7 @@
     });
     byId("clearBtn").addEventListener("click", function () {
         els.output.innerHTML = '<div class="empty">Output will appear here...</div>';
+        byId("resultView").innerHTML = '<div class="empty">The action result and outputs will appear here after a run.</div>';
         if (editor) monaco.editor.setModelMarkers(editor.getModel(), "vro", []);
     });
 
@@ -417,6 +418,7 @@
         chain.then(function () {
             renderResults(results);
             markErrors(results);
+            showTab(results.every(function (r) { return r.res.ok; }) ? "result" : "output");
             idle("ready", "Ready");
         }).catch(function (e) {
             idle("error", "Run failed: " + e);
@@ -503,41 +505,65 @@
             if (res.logsTruncated) log.appendChild(el("div", "log-line warning", "… log truncated after 5000 lines"));
             if (!(res.logs || []).length && res.ok) log.appendChild(el("div", "log-line debug", "(no log output)"));
 
-            if (res.ok) {
-                var notes = [];
-                if (res.resultType !== "undefined") {
-                    log.appendChild(box("Return value · " + res.resultType, res.result));
-                    var rn = serializationNote("the return value", res.resultType, true);
-                    if (rn) notes.push(rn);
-                }
-                var outs = res.outputs ? Object.keys(res.outputs) : [];
-                if (outs.length) {
-                    var types = res.outputTypes || {};
-                    log.appendChild(box("Outputs", outs.map(function (k) {
-                        return k + " = " + res.outputs[k] + (types[k] ? "   (" + types[k] + ")" : "");
-                    }).join("\n")));
-                    outs.forEach(function (k) {
-                        var n = serializationNote("output '" + k + "'", types[k], false);
-                        if (n) notes.push(n);
-                    });
-                }
-                notes.forEach(function (n) {
-                    var line = el("div", "log-line warning");
-                    line.appendChild(el("span", "ts", ""));
-                    line.appendChild(el("span", "lvl", "NOTE"));
-                    line.appendChild(document.createTextNode(" "));
-                    line.appendChild(el("span", "msg", n));
-                    log.appendChild(line);
-                });
-            } else {
+            if (!res.ok) {
                 log.appendChild(errorBox(res.error || { name: "Error", message: "Unknown failure" }));
             }
             col.appendChild(log);
             els.output.appendChild(col);
         });
+        renderResultTable(results);
     }
 
     // Orchestrator passes values between workflow elements serialized; some JS values can't make the trip.
+    // The Result tab, like Orchestrator's "Result / Inputs": one row per value with its type.
+    function renderResultTable(results) {
+        var view = byId("resultView");
+        view.innerHTML = "";
+        var multi = results.length > 1;
+        var table = el("table", "cbe-result");
+        var head = el("tr");
+        if (multi) head.appendChild(el("th", "", "Orchestrator"));
+        ["Name", "Value", "Type"].forEach(function (h) { head.appendChild(el("th", "", h)); });
+        var thead = el("thead");
+        thead.appendChild(head);
+        table.appendChild(thead);
+        var body = el("tbody");
+        var notes = [];
+        function row(engine, name, value, type, cls) {
+            var tr = el("tr", cls || "");
+            if (multi) tr.appendChild(el("td", "eng", ENGINE_SHORT[engine] || engine));
+            tr.appendChild(el("td", "name", name));
+            var v = el("td", "val");
+            v.appendChild(el("pre", "", value));
+            tr.appendChild(v);
+            tr.appendChild(el("td", "type", type));
+            body.appendChild(tr);
+        }
+        results.forEach(function (r) {
+            var res = r.res;
+            if (!res.ok) {
+                var e = res.error || {};
+                row(r.engine, "Action Result", "Run failed: " + (e.name ? e.name + ": " : "") + (e.message || "unknown error") + " (see Logs)", "", "failed");
+                return;
+            }
+            if (res.resultType === "undefined") row(r.engine, "Action Result", "(no return value)", "void", "none");
+            else {
+                row(r.engine, "Action Result", res.result, res.resultType);
+                var rn = serializationNote("the return value", res.resultType, true);
+                if (rn) notes.push((multi ? ENGINE_SHORT[r.engine] + ": " : "") + rn);
+            }
+            var types = res.outputTypes || {};
+            Object.keys(res.outputs || {}).forEach(function (k) {
+                row(r.engine, k, res.outputs[k], types[k] || "");
+                var n = serializationNote("output '" + k + "'", types[k], false);
+                if (n) notes.push((multi ? ENGINE_SHORT[r.engine] + ": " : "") + n);
+            });
+        });
+        table.appendChild(body);
+        view.appendChild(table);
+        notes.forEach(function (n) { view.appendChild(el("p", "cbe-result-note", n)); });
+    }
+
     function serializationNote(what, type, isAction) {
         if (type === "XML" || type === "XMLList") {
             return "In Orchestrator, " + what + " (E4X " + type + ") is not serialized between workflow elements. " +

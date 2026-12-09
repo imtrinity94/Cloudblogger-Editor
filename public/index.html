@@ -74,7 +74,8 @@
 
             <section class="cbe-panel" id="panel">
                 <div class="cbe-toolbar tabs" role="tablist">
-                    <button class="cbe-tab small active" role="tab" data-tab="output">Output</button>
+                    <button class="cbe-tab small" role="tab" data-tab="result">Result</button>
+                    <button class="cbe-tab small active" role="tab" data-tab="output">Logs</button>
                     <button class="cbe-tab small" role="tab" data-tab="io">Inputs</button>
                     <button class="cbe-tab small" role="tab" data-tab="mocks">Mocks</button>
                     <button class="cbe-tab small" role="tab" data-tab="api">API</button>
@@ -82,6 +83,10 @@
                     <span class="cbe-spacer"></span>
                     <label><input type="checkbox" id="debugToggle" checked> debug lines</label>
                     <button class="cbe-link" id="clearBtn">Clear</button>
+                </div>
+
+                <div class="cbe-tab-body" data-tab="result">
+                    <div id="resultView"><div class="empty">The action result and outputs will appear here after a run.</div></div>
                 </div>
 
                 <div class="cbe-tab-body active" data-tab="output">

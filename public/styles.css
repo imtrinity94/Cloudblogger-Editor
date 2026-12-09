@@ -495,3 +495,21 @@ body.cbe-embed .cbe-header .logo { width: 18px; height: 18px; }
     border: 1px solid var(--border); border-radius: 3px; padding: 4px 8px; cursor: pointer;
 }
 .cbe-select option { color: #1f2328; background: #ffffff; }
+
+/* Result tab, laid out like Orchestrator's "Result / Inputs" table */
+#resultView { flex: 1; overflow: auto; min-height: 0; background: var(--surface); }
+#resultView .empty { padding: 10px; color: var(--muted); font-size: 13px; }
+.cbe-result { width: 100%; border-collapse: collapse; font: 13px var(--sans); color: var(--text); }
+.cbe-result th {
+    text-align: left; font-weight: 600; font-size: 12px; padding: 8px 12px;
+    background: var(--surface-2, rgba(127,127,127,0.08)); border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border); position: sticky; top: 0;
+}
+.cbe-result th:last-child { border-right: 0; }
+.cbe-result td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.cbe-result td.name { width: 30%; }
+.cbe-result td.type, .cbe-result td.eng { width: 1%; white-space: nowrap; color: var(--text-2); }
+.cbe-result td.val pre { margin: 0; font: 13px/1.45 var(--mono); white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto; }
+.cbe-result tr.failed td.val { color: var(--err); }
+.cbe-result tr.none td.val { color: var(--muted); }
+.cbe-result-note { margin: 8px 12px; color: var(--warn); font-size: 12px; }

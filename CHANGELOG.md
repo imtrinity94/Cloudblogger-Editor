@@ -2,6 +2,15 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 2.7.0 — 2026-12-09
+
+### Added
+- **Result tab**, laid out like Orchestrator's "Result / Inputs": a Name / Value / Type table with the **Action Result** and any outputs. With "Run on all" each version gets its own rows. A failed run shows its error there and points to Logs.
+
+### Changed
+- The return value and outputs no longer appear in the log; the **Output** tab is now called **Logs**, as in Orchestrator, and keeps log lines and errors only.
+- After a run the panel opens **Result** when every run succeeded and **Logs** when one failed. Serialization notes (E4X XML, functions) appear under the Result table.
+
 ## 2.6.2 — 2026-12-09
 
 ### Changed
