@@ -2,6 +2,11 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.1.7 — 2026-12-09
+
+### Fixed
+- Faster engine start. The Java runtime now starts as soon as its four small config files arrive, instead of waiting for the code editor and the API catalog. The class list (1.4 MB), the code-completion types (about 4 MB with vCenter) and the server's global names now load once the engine is ready, so they no longer slow the Java runtime's boot. A run started in the first moment after "Ready" waits briefly for the class list.
+
 ## 3.1.6 — 2026-12-09
 
 ### Fixed
