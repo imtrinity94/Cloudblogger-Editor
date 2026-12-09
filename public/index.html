@@ -9,6 +9,19 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body cds-theme="light">
+    <script>
+        // Before the first paint: apply the saved theme, hidden info bar and side pane, so nothing flashes on load.
+        (function () {
+            try {
+                var b = document.body;
+                if (localStorage.getItem("cbe.theme2") === "dark") b.setAttribute("cds-theme", "dark");
+                if (localStorage.getItem("cbe.bannerHidden") === "1") b.classList.add("cbe-banner-hidden");
+                var side = JSON.parse(localStorage.getItem("cbe.side2") || "null") || { hidden: true };
+                if (side.hidden) b.classList.add("cbe-side-hidden");
+                if (side.wide) b.classList.add("cbe-side-wide");
+            } catch (e) { /* storage blocked: defaults */ }
+        })();
+    </script>
     <div class="cbe-banner" id="banner">
         VCF Orchestrator 9.1 code editor running the real Rhino 1.9.1 engine with simulated vRO classes for testing and learning.
         <a href="https://github.com/imtrinity94/Cloudblogger-Editor" target="_blank" rel="noopener" title="View on GitHub">
@@ -70,7 +83,7 @@
                     <div id="editor"></div>
                 </div>
 
-                <button class="cbe-side-rail" id="sideShow" title="Show the API Explorer and Properties" aria-label="Show side pane" hidden>
+                <button class="cbe-side-rail" id="sideShow" title="Show the API Explorer and Properties" aria-label="Show side pane">
                     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     <span>API Explorer</span>
                 </button>

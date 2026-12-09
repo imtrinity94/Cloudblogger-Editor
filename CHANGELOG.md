@@ -2,6 +2,11 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.1.6 — 2026-12-09
+
+### Fixed
+- No more flash on load: the saved theme, the closed info bar and the side pane state are applied before the page first paints (the blue info bar used to show for a moment after a refresh).
+
 ## 3.1.5 — 2026-12-09
 
 ### Changed

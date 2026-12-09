@@ -271,7 +271,8 @@ body.cbe-side-wide .cbe-icon .ico-narrow { display: block; }
     flex: none; width: 28px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 0;
     border: 0; border-left: 1px solid var(--line); background: var(--surface); color: var(--text-2); cursor: pointer;
 }
-.cbe-side-rail[hidden] { display: none; }
+.cbe-side-rail, .cbe-side-rail[hidden] { display: none; }
+body.cbe-side-hidden .cbe-side-rail:not([hidden]) { display: flex; }
 .cbe-side-rail:hover { color: var(--accent); background: var(--surface-2); }
 .cbe-side-rail svg { width: 14px; height: 14px; }
 .cbe-side-rail span { writing-mode: vertical-rl; font: 600 13px var(--sans); letter-spacing: 0; }
