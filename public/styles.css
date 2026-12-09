@@ -12,6 +12,7 @@
 @font-face { font-family: Metropolis; font-weight: 600; font-style: normal; font-display: swap; src: url(fonts/metropolis-600.woff) format("woff"); }
 
 :root {
+    --card-shadow: 0 1px 3px rgba(27, 43, 50, 0.12), 0 1px 1px rgba(27, 43, 50, 0.06);
     --sans: Metropolis, "Avenir Next", "Helvetica Neue", Arial, sans-serif;
     --mono: Consolas, "Courier New", monospace;     /* Orchestrator's script editor */
     --log-mono: monospace;                          /* Orchestrator's log stream */
@@ -43,6 +44,7 @@
 }
 
 body[cds-theme="dark"] {
+    --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
     --bg: #1b2a32;
     --surface: #21333b;
     --surface-2: #29414e;
@@ -233,7 +235,12 @@ body[cds-theme="dark"] .cbe-head-icon .ico-moon { display: none; }
 .cbe-tab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--accent); }
 
 /* Script tab: editor on the left, API Explorer and Properties on the right */
-.cbe-work { flex: 1 1 58%; min-height: 160px; display: flex; gap: 0; border: 1px solid var(--line); border-top: 0; background: var(--surface); }
+/* Panels are Clarity cards: 1px border, slightly rounded corners and a soft shadow. */
+.cbe-work {
+    flex: 1 1 58%; min-height: 160px; display: flex; gap: 0; margin-top: 8px;
+    border: 1px solid var(--line); border-radius: 4px; box-shadow: var(--card-shadow);
+    background: var(--surface); overflow: hidden;
+}
 .cbe-code { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .cbe-runtime { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px 8px; }
 #editor { flex: 1; min-height: 120px; border-top: 1px solid var(--line); }
@@ -278,8 +285,11 @@ body[cds-theme="dark"] .cbe-head-icon .ico-moon { display: none; }
 
 /* ---------------------------------------------------------------- bottom panel */
 
-.cbe-panel { flex: 0 0 34vh; min-height: 120px; display: flex; flex-direction: column; }
-.cbe-tab-body { display: none; flex: 1; min-height: 0; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-top: 0; }
+.cbe-panel { flex: 0 0 34vh; min-height: 120px; display: flex; flex-direction: column; padding-bottom: 2px; }
+.cbe-tab-body {
+    display: none; flex: 1; min-height: 0; overflow: auto; margin-top: 8px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 4px; box-shadow: var(--card-shadow);
+}
 .cbe-tab-body.active { display: flex; flex-direction: column; }
 
 /* Logs: toolbar + Orchestrator's dark log stream (the same in both themes) */

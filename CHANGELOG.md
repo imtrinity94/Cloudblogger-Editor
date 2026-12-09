@@ -2,6 +2,12 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.1.3 — 2026-12-09
+
+### Changed
+- After a run the panel opens **Logs**, as in Orchestrator; it opens **Result / Inputs** only when the run wrote nothing to the log.
+- The script area and the bottom panel are Clarity cards: 1px border, slightly rounded corners and a soft shadow, separated from their tabs.
+
 ## 3.1.2 — 2026-12-09
 
 ### Added

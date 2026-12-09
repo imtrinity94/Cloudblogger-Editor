@@ -593,7 +593,9 @@
         chain.then(function () {
             renderResults(results);
             markErrors(results);
-            showTab(results.every(function (r) { return r.res.ok; }) ? "result" : "output");
+            // Logs first, as in Orchestrator; Result / Inputs only when there is nothing to read in the log.
+            var hasLog = results.some(function (r) { return !r.res.ok || (r.res.logs || []).length > 0; });
+            showTab(hasLog ? "output" : "result");
             idle("ready", "Ready");
         }).catch(function (e) {
             idle("error", "Run failed: " + e);
