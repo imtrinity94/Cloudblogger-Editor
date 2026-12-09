@@ -32,7 +32,7 @@
                 await L.setBaseDir("/app/" + dir);
                 log("ping: " + await L.ping());
                 var q = new URLSearchParams(location.search);
-                var engine = q.get("engine") || "9x";
+                var engine = q.get("engine") || "91x";
                 log("diag " + engine + ":\n" + await L.diag(engine));
                 var get = function (u) { return fetch(u, { cache: "no-cache" }).then(function (r) { return r.text(); }); };
                 var mocks = await get("engine/vro-mocks.js");

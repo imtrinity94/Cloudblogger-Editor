@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Runs the mock tests and the JavaScript feature matrix on the real engines
+ * Runs the mock tests and the JavaScript feature matrix on the real Rhino 1.9.1 engine
  * (desktop JVM, same jars the browser loads through CheerpJ).
  *
  *   node engine/test/run-tests.js            # assertions + matrix summary
@@ -44,17 +44,17 @@ function job(engine, code, extra) {
 
 // ---------------------------------------------------------------- mock tests
 
-const all = ["8x", "9x", "91x"];
-const both = all; // most behaviour is shared by every profile
+// The editor runs Orchestrator 9.1 only (Rhino 1.9.1); tests written for the removed
+// 8.x / 9.0 engines are skipped.
+const all = ["91x"];
+const both = all;
 const tests = [];
 function test(name, engines, code, check, extra) {
-    engines.forEach(e => tests.push({ name: `[${e}] ${name}`, job: job(e, code, extra), check }));
+    engines.filter(e => all.indexOf(e) !== -1).forEach(e => tests.push({ name: `[${e}] ${name}`, job: job(e, code, extra), check }));
 }
 const ok = (v) => (r) => r.ok && r.result === v ? null : `expected result ${JSON.stringify(v)}, got ${JSON.stringify(r.error || r.result)}`;
 const err = (re) => (r) => !r.ok && re.test(r.error.name + ": " + r.error.message) ? null : `expected error ${re}, got ${JSON.stringify(r.ok ? r.result : r.error)}`;
 
-test("engine version 8.x", ["8x"], "return 1", r => /Rhino 1\.7 release 4 2012 06 18/.test(r.engineVersion) ? null : r.engineVersion);
-test("engine version 9.x", ["9x"], "return 1", r => /Rhino 1\.7\.15 2024 05 03/.test(r.engineVersion) ? null : r.engineVersion);
 test("engine version 9.1 matches the 9.1.1 server", ["91x"], "return 1", r => r.engineVersion === "Rhino 1.9.1" ? null : r.engineVersion);
 test("System.log levels", both, "System.log('a'); System.warn('b'); System.error('c'); System.debug('d');",
     r => r.ok && r.logs.map(l => l.level).join() === "info,warning,error,debug" ? null : JSON.stringify(r.logs));
@@ -66,15 +66,12 @@ test("scriptable task mode still rejects return (engine)", both, "var out = 5;\n
 test("scriptable task outputs", both, "var out = n * 2;", r => r.ok && r.outputs.out === "42" ? null : JSON.stringify(r),
     { mode: "task", inputs: [{ name: "n", value: "21" }], outputs: ["out"] });
 test("class shutter allows java.util", both, "var m = new java.util.HashMap(); m.put('k','v'); return m.get('k');", ok("v"));
-test("class shutter blocks java.io", ["8x", "9x"], "return new java.io.File('/etc/passwd');", err(/is not a function|prohibited/));
-test("class shutter blocks java.lang.System", ["8x", "9x"], "return java.lang.System.getProperty('user.home');", err(/./));
 test("9.1 without Java access: java.io unreachable", ["91x"], "return new java.io.File('/etc/passwd');", err(/ReferenceError: "java" is not defined/), { javaAccess: "none" });
 test("host internals hidden", both, "return typeof __vroHost + ',' + typeof __vroFixture;", ok("undefined,undefined"));
-test("runaway loop times out", ["9x"], "while (true) {}", err(/Timeout/), { timeoutMs: 1000 });
+test("runaway loop times out", ["91x"], "while (true) {}", err(/Timeout/), { timeoutMs: 1000 });
 test("for each (JS 1.7) works", both, "var s=0; for each (var v in [1,2,3]) s+=v; return s;", ok("6"));
 test("E4X works", both, "var x = <vm><name>web-01</name></vm>; return x.name.toString();", ok("web-01"));
-test("console on 9.0 only", ["9x"], "return typeof console;", ok("object"));
-test("no console on 8.x and 9.1.1", ["8x", "91x"], "return typeof console;", ok("undefined"));
+test("no console object", ["91x"], "return typeof console;", ok("undefined"));
 test("VcPlugin VMs", both, "return VcPlugin.getAllVirtualMachines().map(function(v){return v.name;}).join();",
     ok("web-01,web-02,db-01,test-win-01,app-01,tpl-ubuntu-24"));
 test("VcPlugin xpath filter", both, "return VcPlugin.getAllVirtualMachines(null, \"xpath:name[matches(.,'web.*')]\").length;", ok("2"));
@@ -211,7 +208,6 @@ test("9.1.2: SafeJSON turns a cycle into [Circular Reference]", ["91x"],
     "var o = {a: 1}; o.self = o; return JSON.stringify(o);", ok('{"a":1,"self":"[Circular Reference]"}'));
 test("9.1.2: SafeJSON keeps the originals on JSON.__original", ["91x"], "return typeof JSON.__original.stringify;", ok("function"));
 test("9.1.2: SafeJSON leaves normal values to the native call", ["91x"], "return JSON.stringify({a: [1, 'x']});", ok('{"a":[1,"x"]}'));
-test("8.x: a cycle still throws in JSON.stringify", ["8x"], "var o = {}; o.o = o; return JSON.stringify(o);", err(/cyclic|circular/i));
 test("9.1.2: js-io-rights allows reading /usr/lib/vco", ["91x"], "return new File('/usr/lib/vco/x.txt').canRead() + ' ' + new File('/usr/lib/vco/x.txt').canWrite();", ok("false false"));
 test("9.1.2: js-io-rights denies writing /etc/vco", ["91x"], "new File('/etc/vco/x.txt').write('a');", err(/Permission denied on file '\/etc\/vco\/x.txt' , write not allowed/));
 test("9.1.2: js-io-rights allows writing /var/run/vco", ["91x"], "var f = new File('/var/run/vco/t.txt'); f.write('a'); return f.exists;", ok("true"));
@@ -256,7 +252,7 @@ window.VRO_SAMPLES.forEach(g => g.items.filter(x => /^pl-|^engine-912$/.test(x.i
 // ------------------------------------------------------------- feature matrix
 
 const matrixJobs = [];
-features.forEach(f => all.forEach(e => matrixJobs.push(job(e, f.code))));
+features.forEach(f => matrixJobs.push(job("91x", f.code)));
 
 const results = runBatch(tests.map(t => t.job).concat(matrixJobs));
 let failed = 0;
@@ -268,42 +264,30 @@ console.log(`${tests.length - failed}/${tests.length} mock/runtime tests passed`
 
 const mres = results.slice(tests.length);
 const rows = features.map((f, i) => {
-    const r8 = mres[i * 3], r9 = mres[i * 3 + 1], r91 = mres[i * 3 + 2];
-    const v = r => r.ok ? "yes" : "no";
-    const why = r => r.ok ? "" : `${r.error.name}: ${r.error.message}`;
-    return { f, r8, r9, r91, v8: v(r8), v9: v(r9), v91: v(r91), why8: why(r8), why9: why(r9), why91: why(r91) };
+    const r = mres[i];
+    return { f, v91: r.ok ? "yes" : "no", why91: r.ok ? "" : `${r.error.name}: ${r.error.message}` };
 });
-
-let mismatches = 0;
-rows.forEach(r => {
-    const m8 = r.f.blog8 && r.f.blog8 !== r.v8;
-    const m9 = r.f.blog9 && r.f.blog9 !== r.v9;
-    if (m8 || m9) mismatches++;
-});
-console.log(`${rows.length} features measured; ${mismatches} differ from the blog verdicts`);
 const labDiff = rows.filter(r => r.f.lab91 && r.f.lab91 !== r.v91);
 console.log(`9.1 profile vs real Orchestrator 9.1.1: ${rows.length - labDiff.length}/${rows.length} features match`);
 labDiff.forEach(r => { failed++; console.log(`FAIL 9.1 vs server: ${r.f.name}: console=${r.v91} server=${r.f.lab91} ${r.why91}`); });
 
 if (process.argv.includes("--matrix")) {
     const md = ["# JavaScript feature matrix (measured)", "",
-        "Generated by `node engine/test/run-tests.js --matrix`: each snippet runs on the real Rhino",
-        "engines with this console's Orchestrator settings (class shutter, language version, wrapping).",
-        "The *blog* columns are the verdicts from the cloudblogger 8.x vs 9.x post; `?` = not tested there.",
-        "The *9.1.1 server* column is ground truth: the same snippet run on a real Orchestrator 9.1.1",
-        "(build 25643527, Rhino 1.9.1). A ⚠ marks a console result that differs from its reference.", "",
-        "| Feature | 8.x console | 8.x blog | 9.0 console | 9.0 blog | 9.1 console | 9.1.1 server | 9.1 error |",
-        "|---|---|---|---|---|---|---|---|"];
+        "Generated by `node engine/test/run-tests.js --matrix`: each snippet runs on Rhino 1.9.1 with this",
+        "editor's Orchestrator 9.1 settings (language version, features, class shutter, wrapping).",
+        "The *server* column is ground truth: the same snippet run on a real Orchestrator 9.1.1",
+        "(build 25643527, Rhino 1.9.1). A ⚠ marks a console result that differs from the server.", "",
+        "| Feature | Editor (9.1) | 9.1.1 server | Error |",
+        "|---|---|---|---|"];
     rows.forEach(r => {
         const flag = (m, b) => b && b !== m ? `**${m}** ⚠` : m;
-        md.push(`| ${r.f.name} | ${flag(r.v8, r.f.blog8)} | ${r.f.blog8 || "?"} | ${flag(r.v9, r.f.blog9)} | ${r.f.blog9 || "?"} | ` +
-            `${flag(r.v91, r.f.lab91)} | ${r.f.lab91 || "?"} | ${r.why91.replace(/\|/g, "\\|").slice(0, 80)} |`);
+        md.push(`| ${r.f.name} | ${flag(r.v91, r.f.lab91)} | ${r.f.lab91 || "?"} | ${r.why91.replace(/\|/g, "\\|").slice(0, 80)} |`);
     });
     fs.mkdirSync(path.join(ROOT, "docs"), { recursive: true });
     fs.writeFileSync(path.join(ROOT, "docs/feature-matrix.md"), md.join("\n") + "\n");
     console.log("wrote docs/feature-matrix.md");
 }
 if (process.argv.includes("--verbose")) {
-    rows.forEach(r => console.log(`${r.f.name.padEnd(34)} 8x:${r.v8}${r.f.blog8 && r.f.blog8 !== r.v8 ? "!" : " "} 9x:${r.v9}${r.f.blog9 && r.f.blog9 !== r.v9 ? "!" : " "} 91x:${r.v91}${r.f.lab91 && r.f.lab91 !== r.v91 ? "!" : " "} ${r.why91 || r.why9}`));
+    rows.forEach(r => console.log(`${r.f.name.padEnd(34)} 91x:${r.v91}${r.f.lab91 && r.f.lab91 !== r.v91 ? "!" : " "} ${r.why91}`));
 }
 process.exit(failed ? 1 : 0);

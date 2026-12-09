@@ -32,7 +32,7 @@
     border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; text-decoration: none; }
   .btn.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
   .badge { font-size: 12px; color: var(--sim); background: var(--sim-low); border-radius: 4px; padding: 1px 8px; }
-  .vsel { font: 13px system-ui, sans-serif; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+  .vsel { font: 13px system-ui, sans-serif; color: var(--muted, #888); }
   .sample-inputs { padding: 8px 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
   .sample-inputs input { font: 13px ui-monospace, Consolas, monospace; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; width: 140px; }
   .slot { display: none; border-top: 1px solid var(--line); height: 520px; }
@@ -46,7 +46,7 @@
 <main>
   <h1>Runnable samples: run in the page</h1>
   <p class="lead">A mock-up for the VCF Orchestrator Guide. Each sample runs in a compact editor under it, on the latest engine (9.1.1, Rhino 1.9.1) unless you pick an older one.</p>
-  <p class="muted">The page keeps one runner. The first run loads the Java runtime and the 9.1 engine, which takes a while. After that, every sample on the page runs straight away, because the runner moves to the sample you click instead of starting again. The 9.0 and 8.x engines load only the first time you pick them.</p>
+  <p class="muted">The page keeps one runner. The first run loads the Java runtime and the 9.1 engine, which takes a while. After that, every sample on the page runs straight away, because the runner moves to the sample you click instead of starting again.</p>
 
   <h2>Optional chaining</h2>
   <div class="sample" data-title="Recipe 4.1: optional chaining">
@@ -57,11 +57,7 @@ var name = vm?.name ?? "unknown";
 var cpus = vm.config?.cpus ?? 1;
 System.log(name + " has " + cpus + " vCPU");</pre>
     <div class="sample-foot">
-      <select class="vsel" aria-label="Orchestrator version">
-        <option value="91x">9.1.1 · Rhino 1.9.1 (latest)</option>
-        <option value="9x">9.0 · Rhino 1.7.15</option>
-        <option value="8x">8.x · Rhino 1.7R4</option>
-      </select>
+      <span class="vsel">Orchestrator 9.1 · Rhino 1.9.1</span>
       <button class="btn js-run" type="button">▶ Run</button>
       <a class="btn secondary js-open" target="_blank" rel="noopener">Open in editor ↗</a>
       <span class="js-state"></span>
@@ -77,11 +73,7 @@ var vm = { name: "db-01", memoryGb: 16 };
 var { name, cpus = 2, memoryGb } = vm;
 System.log(name + ": " + cpus + " vCPU, " + memoryGb + " GB");</pre>
     <div class="sample-foot">
-      <select class="vsel" aria-label="Orchestrator version">
-        <option value="91x">9.1.1 · Rhino 1.9.1 (latest)</option>
-        <option value="9x">9.0 · Rhino 1.7.15</option>
-        <option value="8x">8.x · Rhino 1.7R4</option>
-      </select>
+      <span class="vsel">Orchestrator 9.1 · Rhino 1.9.1</span>
       <button class="btn js-run" type="button">▶ Run</button>
       <a class="btn secondary js-open" target="_blank" rel="noopener">Open in editor ↗</a>
       <span class="js-state"></span>
@@ -110,11 +102,7 @@ if (lines.length === 0) {
 }
 return lines;</pre>
     <div class="sample-foot">
-      <select class="vsel" aria-label="Orchestrator version">
-        <option value="91x">9.1.1 · Rhino 1.9.1 (latest)</option>
-        <option value="9x">9.0 · Rhino 1.7.15</option>
-        <option value="8x">8.x · Rhino 1.7R4</option>
-      </select>
+      <span class="vsel">Orchestrator 9.1 · Rhino 1.9.1</span>
       <button class="btn js-run" type="button">▶ Run</button>
       <a class="btn secondary js-open" target="_blank" rel="noopener">Open in editor ↗</a>
       <span class="js-state"></span>
@@ -151,11 +139,7 @@ System.log("Found " + vmName + " in " + vms[0].sdkConnection.id + " (" + vms[0].
 return vms[0];</pre>
     <div class="sample-inputs">Input <code>vmName</code> (string) <input class="js-input" data-name="vmName" value="web-01" spellcheck="false" aria-label="vmName"> <span class="muted">Try <code>db-01</code> or a name that doesn't exist.</span></div>
     <div class="sample-foot">
-      <select class="vsel" aria-label="Orchestrator version">
-        <option value="91x">9.1.1 · Rhino 1.9.1 (latest)</option>
-        <option value="9x">9.0 · Rhino 1.7.15</option>
-        <option value="8x">8.x · Rhino 1.7R4</option>
-      </select>
+      <span class="vsel">Orchestrator 9.1 · Rhino 1.9.1</span>
       <button class="btn js-run" type="button">▶ Run</button>
       <a class="btn secondary js-open" target="_blank" rel="noopener">Open in editor ↗</a>
       <span class="js-state"></span>
@@ -177,11 +161,7 @@ for (var i = 0; i &lt; vms.length; i++) {
 }
 return count;</pre>
     <div class="sample-foot">
-      <select class="vsel" aria-label="Orchestrator version">
-        <option value="91x">9.1.1 · Rhino 1.9.1 (latest)</option>
-        <option value="9x">9.0 · Rhino 1.7.15</option>
-        <option value="8x">8.x · Rhino 1.7R4</option>
-      </select>
+      <span class="vsel">Orchestrator 9.1 · Rhino 1.9.1</span>
       <button class="btn js-run" type="button">▶ Run</button>
       <a class="btn secondary js-open" target="_blank" rel="noopener">Open in editor ↗</a>
       <span class="js-state"></span>
@@ -199,7 +179,7 @@ return count;</pre>
     return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
   function codeOf(sample) { return sample.querySelector("pre.code").textContent; }
-  function verOf(sample) { return sample.querySelector(".vsel").value; }
+  function verOf() { return "91x"; }
   // Each input box is a string input; the editor takes JavaScript expressions, so it is sent as a JSON string.
   function inputsOf(sample) {
     return Array.prototype.map.call(sample.querySelectorAll(".js-input"), function (i) {
@@ -207,7 +187,7 @@ return count;</pre>
     });
   }
   function linkFor(sample, embed) {
-    return base + "#v=" + verOf(sample) + "&run=1" + (embed ? "&embed=1" : "") +
+    return base + "#run=1" + (embed ? "&embed=1" : "") +
       "&title=" + encodeURIComponent(sample.getAttribute("data-title")) + "&code=" + b64url(codeOf(sample)) +
       (sample.querySelector(".js-input") ? "&in=" + b64url(JSON.stringify(inputsOf(sample))) : "");
   }
@@ -241,12 +221,11 @@ return count;</pre>
     }
   });
   function send(sample) {
-    frame.contentWindow.postMessage({ type: "cbe-run", v: verOf(sample), code: codeOf(sample), inputs: inputsOf(sample), title: sample.getAttribute("data-title") }, base.replace(/\/$/, ""));
+    frame.contentWindow.postMessage({ type: "cbe-run", code: codeOf(sample), inputs: inputsOf(sample), title: sample.getAttribute("data-title") }, base.replace(/\/$/, ""));
   }
   Array.prototype.forEach.call(document.querySelectorAll(".sample"), function (sample) {
     var openLink = sample.querySelector(".js-open");
     openLink.href = linkFor(sample, false);
-    sample.querySelector(".vsel").addEventListener("change", function () { openLink.href = linkFor(sample, false); });
     Array.prototype.forEach.call(sample.querySelectorAll(".js-input"), function (i) {
       i.addEventListener("input", function () { openLink.href = linkFor(sample, false); });
     });

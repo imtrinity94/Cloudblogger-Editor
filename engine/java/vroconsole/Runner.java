@@ -23,9 +23,9 @@ import org.mozilla.javascript.WrappedException;
 /**
  * Runs one vRO script on the Rhino engine this class was compiled against.
  *
- * This same source is compiled once against Rhino 1.7R4 (Orchestrator 8.x)
- * and once against Rhino 1.7.15 (Orchestrator 9.x). The Launcher loads each
- * build in its own class loader so both engines can live in one JVM.
+ * Compiled against Rhino 1.9.1 (Orchestrator 9.1); it also still compiles against
+ * the 1.7 releases the editor used up to 2.8.0. The Launcher loads the
+ * build in its own class loader.
  *
  * What it reproduces from Orchestrator:
  *  - Class shutter: scripts can only reach java.util.* (the vRO default).

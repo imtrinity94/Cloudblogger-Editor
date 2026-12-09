@@ -1,16 +1,17 @@
 /*
  * Cloudblogger Editor — vRO script console.
  *
- * Scripts run on real Rhino (1.7R4 / 1.7.15) inside CheerpJ's WebAssembly JVM.
+ * Scripts run on real Rhino 1.9.1 (Orchestrator 9.1) inside CheerpJ's WebAssembly JVM.
  * The page only builds a request (engine/request.js), calls
  * vroconsole.Launcher.run(engine, json) and renders the JSON it returns.
  */
 (function () {
     "use strict";
 
-    var ENGINES = ["8x", "9x", "91x"];
-    var ENGINE_LABEL = { "8x": "8.x · Rhino 1.7R4", "9x": "9.0 · Rhino 1.7.15", "91x": "9.1 · Rhino 1.9.1" };
-    var ENGINE_SHORT = { "8x": "8.x", "9x": "9.0", "91x": "9.1" };
+    // One engine: Orchestrator 9.1 on Rhino 1.9.1 (8.x and 9.0 were removed in 3.0.0).
+    var ENGINES = ["91x"];
+    var ENGINE_LABEL = { "91x": "9.1 · Rhino 1.9.1" };
+    var ENGINE_SHORT = { "91x": "9.1" };
     var STORE_KEY = "cbe.state.v3";
     var MY_KEY = "cbe.myscripts.v1";
 
@@ -26,7 +27,8 @@
         "//   - System, Server, VcPlugin, RESTHost... are mocked (see the Mocks tab)\n\n" +
         "System.log(\"Hello\");\n";
 
-    // A link can open a script: #code=<base64url, UTF-8>&v=8x|9x|91x|all&run=1&embed=1&title=...
+    // A link can open a script: #code=<base64url, UTF-8>&run=1&embed=1&java=1&title=...
+    // (an older &v= parameter is accepted and ignored)
     // Link mode never overwrites the visitor's saved script.
     var link = readLink();
     function readLink() {
@@ -71,15 +73,12 @@
         state.code = link.code;
         state.inputs = link.inputs;
         state.sample = "link";
-        if (link.v && link.v !== "all" && ["8x", "9x", "91x"].indexOf(link.v) !== -1) state.version = link.v;
-        if (link.v === "all") state.version = "91x";
         if (link.embed === "1") document.body.classList.add("cbe-embed");
         if (link.java === "1") state.javaNative = true;
     }
 
     var els = {
         runBtn: byId("runBtn"),
-        runBothBtn: byId("runBothBtn"),
         status: byId("engineStatus"),
         output: byId("output"),
         sidebar: byId("sidebar"),
@@ -94,7 +93,7 @@
     var launcher = null;
     var engineDir = "engines";
     var loadedEngines = {};
-    var ENGINE_NAME = { "8x": "8.x (Rhino 1.7R4)", "9x": "9.0 (Rhino 1.7.15)", "91x": "9.1 (Rhino 1.9.1)" };
+    var ENGINE_NAME = { "91x": "9.1 (Rhino 1.9.1)" };
 
     // Shows elapsed seconds while something slow is happening.
     var tickTimer = null;
@@ -111,8 +110,7 @@
         setStatus(kind, text);
     }
 
-    // One load per engine, shared by every caller (CheerpJ runs Java calls one at a time).
-    // Only the latest engine loads at start; the others load in the background once it is ready.
+    // One load, shared by every caller (CheerpJ runs Java calls one at a time).
     var LATEST = "91x";
     var engineReady = {};
     function ensureEngine(engine, quiet) {
@@ -124,41 +122,6 @@
         }
         if (!quiet && !engineReady[engine]) busy("Loading " + ENGINE_NAME[engine] + " engine…");
         return loadedEngines[engine];
-    }
-
-    // Older engines, in two steps that keep the Run button responsive:
-    //  1. Download their jars with plain fetch() right away. This uses the network only, so it never
-    //     blocks the Java thread; CheerpJ later reads the jars from the browser cache.
-    //  2. Start each engine in Java only while the page is idle (no run, no typing for a few seconds),
-    //     because CheerpJ runs one Java call at a time and a run would otherwise wait behind it.
-    var RHINO_JAR = { "8x": "rhino-1.7R4.jar", "9x": "rhino-1.7.15.jar", "91x": "rhino-1.9.1.jar" };
-    var lastActivity = Date.now();
-    var bgWarming = null;
-    ["keydown", "pointerdown"].forEach(function (ev) {
-        document.addEventListener(ev, function () { lastActivity = Date.now(); }, true);
-    });
-    function loadOthersInBackground() {
-        var others = ENGINES.filter(function (e) { return e !== LATEST; }).reverse();   // 9.0, then 8.x
-        var fetches = others.map(function (e) {
-            return Promise.all([RHINO_JAR[e], "runner-" + e + ".jar"].map(function (jar) {
-                return fetch(engineDir + "/" + jar, { priority: "low" }).then(function (r) { return r.arrayBuffer(); });
-            })).catch(function (err) { console.warn("Prefetch of " + ENGINE_NAME[e] + " failed:", err); });
-        });
-        var queue = others.slice();
-        function next() {
-            if (!queue.length) return;
-            if (running || Date.now() - lastActivity < 4000) { setTimeout(next, 1000); return; }
-            var e = queue.shift();
-            if (loadedEngines[e]) { next(); return; }
-            bgWarming = e;
-            ensureEngine(e, true).catch(function (err) {
-                console.warn("Background start of " + ENGINE_NAME[e] + " failed; it will load on its first run:", err);
-            }).then(function () {
-                bgWarming = null;
-                setTimeout(next, 500);
-            });
-        }
-        Promise.all(fetches).then(function () { setTimeout(next, 1000); });
     }
 
     var running = false;
@@ -185,33 +148,19 @@
     function refreshButtons() {
         var ready = !!launcher && !running;
         els.runBtn.disabled = !ready;
-        els.runBothBtn.disabled = !ready;
     }
 
     // ------------------------------------------------------------- controls
 
-    // Version dropdown, latest first. The latest engine loads at start, the others in the background.
-    var versionSel = byId("versionSel");
-    function paintVersion() { versionSel.value = state.version; }
-    versionSel.addEventListener("change", function () {
-        state.version = versionSel.value;
-        save();
-        if (launcher && !running) {
-            if (engineReady[state.version]) idle("ready", "Ready");
-            else if (loadedEngines[state.version]) idle("ready", "Ready · the " + ENGINE_SHORT[state.version] + " engine is loading in the background");
-            else idle("ready", "Ready · the " + ENGINE_SHORT[state.version] + " engine loads on the first run");
-        }
-    });
-    paintVersion();
+    state.version = "91x";   // saved state from before 3.0.0 may name a removed engine
 
-    // Java access (allow-native-object), a 9.1 server setting; the other versions keep their own rules.
+    // Java access: the server's allow-native-object setting.
     var javaToggle = byId("javaToggle");
     function paintJava() {
         javaToggle.checked = !!state.javaNative;
-        byId("javaField").hidden = !(profiles && profiles[state.version] && profiles[state.version].javaAccess);
+        byId("javaField").hidden = false;
     }
     javaToggle.addEventListener("change", function () { state.javaNative = javaToggle.checked; save(); });
-    versionSel.addEventListener("change", function () { paintJava(); syntaxGate(); });
 
     // --------------------------------------------------------- inputs/outputs
 
@@ -416,9 +365,9 @@
         return out;
     }
 
-    // Syntax gate: marks syntax before a run. ES6+ is flagged as not ES5.1 (an error-level
-    // mark on 8.x, a note on 9.x, where Rhino 1.9.1 / 1.7.15 parse most of it), and the three
-    // forms every Orchestrator version rejects (class, spread in a call, async) are errors.
+    // Syntax gate: marks syntax before a run. ES6+ that Rhino 1.9.1 parses gets a quiet note
+    // (not ES5.1, so not portable to 8.x servers); the three forms Orchestrator rejects
+    // (class, spread in a call, async) are errors with the server's message.
     var GATE_ES6 = [
         { re: /\blet\s+[A-Za-z_$\[{]/g, what: "let" },
         { re: /\bconst\s+[A-Za-z_$\[{]/g, what: "const" },
@@ -485,7 +434,6 @@
         var src = model.getValue();
         var masked = maskCode(src);
         var marks = [];
-        var on8 = state.version === "8x";
         function mark(index, length, severity, message) {
             var a = model.getPositionAt(index), b = model.getPositionAt(index + length);
             marks.push({ startLineNumber: a.lineNumber, startColumn: a.column, endLineNumber: b.lineNumber, endColumn: b.column,
@@ -493,14 +441,13 @@
         }
         GATE_HARD.forEach(function (g) {
             var m; g.re.lastIndex = 0;
-            while ((m = g.re.exec(masked))) mark(m.index, g.what.length, monaco.MarkerSeverity.Error, g.what + " fails on every Orchestrator version: " + g.msg);
+            while ((m = g.re.exec(masked))) mark(m.index, g.what.length, monaco.MarkerSeverity.Error, g.what + " fails on Orchestrator: " + g.msg);
         });
         callSpreads(masked).forEach(function (i) {
-            mark(i, 3, monaco.MarkerSeverity.Error, "Spread in a function call fails on every Orchestrator version: SyntaxError: syntax error (array and object spread work on 9.1)");
+            mark(i, 3, monaco.MarkerSeverity.Error, "Spread in a function call fails on Orchestrator: SyntaxError: syntax error (array and object spread work)");
         });
         function es6(index, len, what) {
-            if (on8) mark(index, len, monaco.MarkerSeverity.Warning, what + " is ES6+: Rhino 1.7R4 on Orchestrator 8.x may reject it. Plain ES5.1 runs everywhere.");
-            else mark(index, len, monaco.MarkerSeverity.Info, what + " is ES6+: runs on " + ENGINE_SHORT[state.version] + ", not on 8.x. Plain ES5.1 keeps packages portable.");
+            mark(index, len, monaco.MarkerSeverity.Info, what + " is ES6+: runs on Orchestrator 9.1, but 8.x servers reject it. Plain ES5.1 keeps packages portable.");
         }
         GATE_ES6.forEach(function (g) {
             var m; g.re.lastIndex = 0;
@@ -574,10 +521,6 @@
         engines.forEach(function (engine) {
             chain = chain.then(function () {
                 // CheerpJ runs one Java call at a time: say why a run waits for a background start.
-                if (bgWarming && bgWarming !== engine) {
-                    busy("Finishing the background start of " + ENGINE_NAME[bgWarming] + ", then running…");
-                    return loadedEngines[bgWarming].catch(function () {}).then(function () { return ensureEngine(engine); });
-                }
                 return ensureEngine(engine);
             }).then(function () {
                 busy("Running on " + ENGINE_NAME[engine] + "…");
@@ -605,7 +548,7 @@
     els.runBtn.addEventListener("click", function () { run([state.version]); });
 
     // Embed mode: the host page keeps one runner and sends scripts to it, so the engine loads once.
-    // Message: { type: "cbe-run", code: "...", v: "8x" | "9x" | "91x" } from the parent window only.
+    // Message: { type: "cbe-run", code: "...", inputs: [...], java: true|false } from the parent window only.
     function tellParent(msg) {
         if (link && link.embed === "1" && window.parent !== window) window.parent.postMessage(msg, "*");
     }
@@ -614,7 +557,6 @@
         var d = e.data || {};
         if (d.type !== "cbe-run" || typeof d.code !== "string") return;
         if (typeof d.java === "boolean") { state.javaNative = d.java; paintJava(); }
-        if (["8x", "9x", "91x"].indexOf(d.v) !== -1) { state.version = d.v; paintVersion(); }
         if (d.title) byId("linkNote").textContent = "Opened from a link: " + d.title;
         if (editor) editor.setValue(d.code);
         state.code = d.code;
@@ -624,7 +566,6 @@
         else pendingRun = true;
     });
     var pendingRun = false;
-    els.runBothBtn.addEventListener("click", function () { run(ENGINES); });
 
     // ------------------------------------------------------------ rendering
 
@@ -931,7 +872,6 @@
                 syntaxGate();
                 if (window.CbeApi.ready()) window.CbeApi.attachMonaco(monaco, editor);
                 editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, function () { run([state.version]); });
-                editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter, function () { run(ENGINES); });
                 // F11-style toggle that works while typing in the editor.
                 editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyF, function () {
                     setEnlarged(!document.body.classList.contains("cbe-fullscreen"));
@@ -974,7 +914,7 @@
         }
         // First visit downloads the Java runtime (cached afterwards), so show progress.
         busy("Starting Java runtime (first visit can take ~30s)…");
-        // Java 11 runtime: Rhino 1.9.1 (Orchestrator 9.1) needs it; the 1.7 engines run on it unchanged.
+        // Java 11 runtime: Rhino 1.9.1 (Orchestrator 9.1) needs it.
         return cheerpjInit({ status: "none", version: 11 })
             .then(function () { return cheerpjRunLibrary("/app/" + engineDir + "/launcher.jar"); })
             .then(function (lib) { return lib.vroconsole.Launcher; })
@@ -989,9 +929,8 @@
                 idle("ready", "Ready");
                 refreshButtons();
                 // Embedded runners (the guide demo) use 9.1 and load an older engine only when picked.
-                if (!(link && link.embed === "1")) loadOthersInBackground();
                 loadVroGlobals();
-                if (link && link.run === "1") run(link.v === "all" ? ENGINES : [state.version]);
+                if (link && link.run === "1") run([state.version]);
                 tellParent({ type: "cbe-ready" });
             });
     }

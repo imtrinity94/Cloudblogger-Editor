@@ -1,17 +1,14 @@
 #!/usr/bin/env bash
 # Builds the browser engine jars into public/engines/.
 #
-#   rhino-1.7R4.jar   Rhino as shipped in Orchestrator 8.x   (tag Rhino1_7R4_RELEASE)
-#   rhino-1.7.15.jar  Rhino as shipped in Orchestrator 9.0   (tag Rhino1_7_15_Release)
-#   rhino-1.9.1.jar   Rhino as shipped in Orchestrator 9.1.1 (tag Rhino1_9_1_Release, core + E4X)
-#   runner-8x.jar     vroconsole.Runner compiled against 1.7R4
-#   runner-9x.jar     vroconsole.Runner compiled against 1.7.15
+#   rhino-1.9.1.jar   Rhino as shipped in Orchestrator 9.1 (tag Rhino1_9_1_Release, core + E4X)
 #   runner-91x.jar    vroconsole.Runner compiled against 1.9.1
-#   launcher.jar      vroconsole.Launcher (loads each engine in its own class loader)
+#   launcher.jar      vroconsole.Launcher (loads the engine in its own class loader)
 #
-# Rhino is compiled from the official GitHub release tags, so no Maven access is needed.
-# 1.7.x and the launcher target Java 8 bytecode; Rhino 1.9 needs Java 11, so the
-# 1.9.1 jar and its runner target Java 11 and the page starts CheerpJ's Java 11 runtime.
+# Rhino is compiled from the official GitHub release tag, so no Maven access is needed.
+# Rhino 1.9 needs Java 11, so the jar and its runner target Java 11 and the page starts
+# CheerpJ's Java 11 runtime. (Up to 2.8.0 the editor also built 1.7R4 for 8.x and 1.7.15
+# for 9.0; build_rhino below is kept for those older tags.)
 #
 # Requires: git, a JDK 11+ (javac --release 8), jar.
 set -euo pipefail
@@ -94,11 +91,7 @@ build_runner() { # <engineId> <rhinoVersion> [javaRelease]
   echo "built runner-$id.jar"
 }
 
-build_rhino Rhino1_7R4_RELEASE 1.7R4
-build_rhino Rhino1_7_15_Release 1.7.15
 build_rhino19 Rhino1_9_1_Release 1.9.1
-build_runner 8x 1.7R4
-build_runner 9x 1.7.15
 build_runner 91x 1.9.1 11
 
 cls="$WORK/classes-launcher"

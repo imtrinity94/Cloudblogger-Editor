@@ -107,8 +107,8 @@ window.VRO_SAMPLES = [
             },
             {
                 id: "rw-modern-9x",
-                title: "Snapshot report in 9.x syntax",
-                code: "// Same idea as the snapshot report, written with 9.x features.\n// Run on all: 8.x stops at the first arrow function; 9.0 and 9.1 run it.\n// (No console.log: 9.1.1 has no console object, so it logs with System.log.)\nconst now = System.getCurrentTime();\nconst ageDays = snap => Math.floor((now - snap.createTime.getTime()) / 86400000);\n\nconst old = VcPlugin.getAllVirtualMachines()\n    .filter(vm => vm.snapshot)\n    .flatMap(vm => vm.snapshot.rootSnapshotList.map(s => ({ vm: vm.name, snap: s.name, age: ageDays(s) })))\n    .filter(r => r.age > limit);\n\nold.forEach(r => System.log(`${r.vm}: ${r.snap} (${r.age} days)`));\nreturn Object.fromEntries(old.map(r => [r.vm, r.age]));\n",
+                title: "Snapshot report in ES6 syntax",
+                code: "// Same idea as the snapshot report, written with ES6 features Orchestrator 9.1 parses.\n// An 8.x server would stop at the first arrow function, so keep ES5.1 for packages\n// that must run there. (No console.log: 9.1 has no console object.)\nconst now = System.getCurrentTime();\nconst ageDays = snap => Math.floor((now - snap.createTime.getTime()) / 86400000);\n\nconst old = VcPlugin.getAllVirtualMachines()\n    .filter(vm => vm.snapshot)\n    .flatMap(vm => vm.snapshot.rootSnapshotList.map(s => ({ vm: vm.name, snap: s.name, age: ageDays(s) })))\n    .filter(r => r.age > limit);\n\nold.forEach(r => System.log(`${r.vm}: ${r.snap} (${r.age} days)`));\nreturn Object.fromEntries(old.map(r => [r.vm, r.age]));\n",
                 inputs: [
                     {
                         name: "limit",
@@ -256,13 +256,13 @@ window.VRO_SAMPLES = [
             {
                 id: "engine-info",
                 title: "Which engine am I on?",
-                code: "// Run this with Run on all to compare the three engines.\nSystem.log(typeof console === \"undefined\" ? \"no console object (8.x and 9.1.1)\" : \"console exists (9.0)\");\ntry {\n    eval(\"var f = (a) => a * 2;\");\n    System.log(\"Arrow functions: supported\");\n} catch (e) {\n    System.log(\"Arrow functions: \" + e.message);\n}\ntry {\n    eval(\"var o = {}; var v = o?.a ?? 1;\");\n    System.log(\"Optional chaining and ??: supported\");\n} catch (e) {\n    System.log(\"Optional chaining and ??: \" + e.message);\n}\n"
+                code: "// What does this engine accept? Orchestrator 9.1 runs Rhino 1.9.1 in ES6 mode.\nSystem.log(typeof console === \"undefined\" ? \"no console object (use System.log)\" : \"console exists\");\ntry {\n    eval(\"var f = (a) => a * 2;\");\n    System.log(\"Arrow functions: supported\");\n} catch (e) {\n    System.log(\"Arrow functions: \" + e.message);\n}\ntry {\n    eval(\"var o = {}; var v = o?.a ?? 1;\");\n    System.log(\"Optional chaining and ??: supported\");\n} catch (e) {\n    System.log(\"Optional chaining and ??: \" + e.message);\n}\ntry {\n    eval(\"class K {}\");\n} catch (e) {\n    System.log(\"class: \" + e.message);\n}\n"
             },
             {
                 id: "what-changed-91",
                 java: true,
-                title: "What changed in 9.1.1",
-                code: "// Behaviour measured on a real Orchestrator 9.1.1. Pick 9.1, then compare with 9.0.\nvar list = new java.util.ArrayList();\nSystem.log(\"ArrayList is a JS array: \" + Array.isArray(list) + \" (add() is \" + typeof list.add + \")\");\n\nvar map = new java.util.HashMap();\nSystem.log(\"HashMap class: \" + System.getObjectClassName(map));\n\ntry {\n    new Command(\"echo hi\").execute(true);\n    System.log(\"Command ran (mocked; nothing executes in the browser)\");\n} catch (e) {\n    System.warn(\"Command: \" + e.message);\n}\n\ntry {\n    var r = new FileReader(\"/etc/hosts\");\n    r.open();\n} catch (e) {\n    System.warn(\"FileReader: \" + e.message);\n}\n\nvar tmp = System.appendToPath(System.getTempDirectory(), \"report.txt\");\nvar f = new File(tmp);\nf.write(\"first\");\nf.write(\"second\");          // write() replaces the content\nvar reader = new FileReader(tmp);\nreader.open();\nSystem.log(\"File now holds: \" + reader.readAll());\nreader.close();\nreturn System.formatBinaryValue(4718592) + \", v\" + System.compareVersionNumber(\"9.1.1\", \"9.0.0\");\n"
+                title: "9.1 Java and file behaviour",
+                code: "// Behaviour measured on a real Orchestrator 9.1.1. Needs \"Java access\" ticked.\nvar list = new java.util.ArrayList();\nSystem.log(\"ArrayList is a JS array: \" + Array.isArray(list) + \" (add() is \" + typeof list.add + \")\");\n\nvar map = new java.util.HashMap();\nSystem.log(\"HashMap class: \" + System.getObjectClassName(map));\n\ntry {\n    new Command(\"echo hi\").execute(true);\n    System.log(\"Command ran (mocked; nothing executes in the browser)\");\n} catch (e) {\n    System.warn(\"Command: \" + e.message);\n}\n\ntry {\n    var r = new FileReader(\"/etc/hosts\");\n    r.open();\n} catch (e) {\n    System.warn(\"FileReader: \" + e.message);\n}\n\nvar tmp = System.appendToPath(System.getTempDirectory(), \"report.txt\");\nvar f = new File(tmp);\nf.write(\"first\");\nf.write(\"second\");          // write() replaces the content\nvar reader = new FileReader(tmp);\nreader.open();\nSystem.log(\"File now holds: \" + reader.readAll());\nreader.close();\nreturn System.formatBinaryValue(4718592) + \", v\" + System.compareVersionNumber(\"9.1.1\", \"9.0.0\");\n"
             },
             {
                 id: "engine-912",
@@ -271,14 +271,14 @@ window.VRO_SAMPLES = [
             },
             {
                 id: "modern-js",
-                title: "9.x modern JavaScript",
-                code: "// Runs on 9.x; fails to parse on 8.x.\nconst vms = VcPlugin.getAllVirtualMachines();\nconst on = vms.filter(vm => vm.runtime.powerState.value === \"poweredOn\");\nconst byName = new Map(on.map(vm => [vm.name, vm.config.hardware.numCPU]));\n// `for (const [k, v] of map)` is a SyntaxError on Rhino 1.7.15 — use var:\nfor (var [name, cpu] of byName) {\n    System.log(`${name}: ${cpu} vCPU`);\n}\n// [...byName.keys()] would be a SyntaxError: spread is still not supported in 9.x\nreturn Array.from(byName.keys());\n"
+                title: "Modern JavaScript on 9.1",
+                code: "// ES6 that Orchestrator 9.1 parses (an 8.x server would not).\nconst vms = VcPlugin.getAllVirtualMachines();\nconst on = vms.filter(vm => vm.runtime.powerState.value === \"poweredOn\");\nconst byName = new Map(on.map(vm => [vm.name, vm.config.hardware.numCPU]));\nfor (const [name, cpu] of byName) {\n    System.log(`${name}: ${cpu} vCPU`);\n}\n// Array spread works too: [...byName.keys()]. Spread in a call, f(...args), does not.\nreturn Array.from(byName.keys());\n"
             },
             {
                 id: "java-util",
                 java: true,
                 title: "java.util and the class shutter",
-                code: "var map = new java.util.HashMap();\nmap.put(\"vm\", \"web-01\");\nSystem.log(\"get: \" + map.get(\"vm\"));\nSystem.log(\"property access: \" + map.vm);   // works on 9.x only\n\ntry {\n    var f = new java.io.File(\"/etc/hosts\");     // outside java.util.* -> blocked\n} catch (e) {\n    System.error(e);\n}\n"
+                code: "// With \"Java access\" on, java.util classes load and are converted like on the server:\nvar map = new java.util.HashMap();     // becomes an Orchestrator Properties object\nmap.put(\"vm\", \"web-01\");\nSystem.log(\"get: \" + map.get(\"vm\") + \", class: \" + System.getObjectClassName(map));\nSystem.log(\"property access: \" + map.vm);\n\nvar list = new java.util.ArrayList();  // becomes a JavaScript array\nSystem.log(\"ArrayList is an array: \" + Array.isArray(list));\n\n// Untick \"Java access\" (the server default, allow-native-object = false) and run again:\n// java, Packages and JavaImporter no longer exist.\nreturn typeof java;\n"
             },
             {
                 id: "e4x",
@@ -303,7 +303,7 @@ window.VRO_SAMPLES = [
             {
                 id: "cb-classes",
                 title: "Custom class without `class`",
-                code: "// CB10099: `class` is a reserved word in both 8.x and 9.x, so use constructors + prototypes.\nfunction Person(name, isDeveloper) {\n    this.name = name;\n    this.isDeveloper = isDeveloper || false;\n}\nPerson.prototype.writesCode = function () {\n    System.log(this.name + (this.isDeveloper ? \" writes code\" : \" does not write code\"));\n};\nnew Person(\"Bob\", true).writesCode();\nnew Person(\"Alice\").writesCode();\n\n// Properties four ways\nvar o = {};\no.a = 1;\no[\"b\"] = 2;\nObject.defineProperty(o, \"c\", { value: 3, enumerable: true });\nObject.defineProperties(o, { d: { value: 4, writable: false, enumerable: true } });\no.d = 99;               // ignored: not writable\nreturn JSON.stringify(o);\n"
+                code: "// CB10099: `class` is a reserved word in Orchestrator, so use constructors + prototypes.\nfunction Person(name, isDeveloper) {\n    this.name = name;\n    this.isDeveloper = isDeveloper || false;\n}\nPerson.prototype.writesCode = function () {\n    System.log(this.name + (this.isDeveloper ? \" writes code\" : \" does not write code\"));\n};\nnew Person(\"Bob\", true).writesCode();\nnew Person(\"Alice\").writesCode();\n\n// Properties four ways\nvar o = {};\no.a = 1;\no[\"b\"] = 2;\nObject.defineProperty(o, \"c\", { value: 3, enumerable: true });\nObject.defineProperties(o, { d: { value: 4, writable: false, enumerable: true } });\no.d = 99;               // ignored: not writable\nreturn JSON.stringify(o);\n"
             },
             {
                 id: "cb-scope",

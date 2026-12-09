@@ -2,6 +2,23 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.0.0 — 2026-12-09
+
+### Removed
+- **The 8.x (Rhino 1.7R4) and 9.0 (Rhino 1.7.15) engines.** The editor now runs Orchestrator 9.1 on Rhino 1.9.1 only. This removed:
+  - their jars and profiles;
+  - the version picker;
+  - "Run on all" and Ctrl+Shift+Enter;
+  - background loading of older engines;
+  - the per-sample version pickers in the guide demo.
+- Links and embedding pages that pass `v=8x`, `9x` or `all` still work; the version is ignored.
+
+### Changed
+- Samples that compared versions now describe 9.1 behaviour. "java.util and the class shutter" shows the Java access switch.
+- The syntax gate keeps a quiet note on ES6+ syntax: it runs on 9.1, but 8.x servers would reject it.
+- `engine/build.sh` builds Rhino 1.9.1 only.
+- The test suite runs on 9.1 only (130 tests), and the feature matrix compares the editor with the real 9.1.1 server.
+
 ## 2.8.0 — 2026-12-09
 
 ### Changed

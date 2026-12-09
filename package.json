@@ -1,8 +1,8 @@
 {
   "name": "cloudblogger-editor",
-  "version": "2.8.0",
+  "version": "3.0.0",
   "private": true,
-  "description": "vRO / VCF Orchestrator script console running the real Rhino engines (1.7R4 for 8.x, 1.7.15 for 9.x) in the browser via CheerpJ.",
+  "description": "VCF Orchestrator 9.1 script console running the real Rhino 1.9.1 engine in the browser via CheerpJ.",
   "license": "MIT",
   "author": "Mayank Goyal (imtrinity94)",
   "scripts": {

@@ -10,13 +10,10 @@ import java.util.Map;
 /**
  * Entry point the web page calls through CheerpJ.
  *
- * Both Rhino builds use the same package names (org.mozilla.javascript), so
- * each engine gets its own URLClassLoader with [rhino-X.jar, runner-X.jar].
- * This class itself has no Rhino dependency.
+ * The engine gets its own URLClassLoader with [rhino-1.9.1.jar, runner-91x.jar],
+ * so this class itself has no Rhino dependency.
  *
- *   Launcher.run("8x", requestJson)  -> Rhino 1.7R4  (Orchestrator 8.x)
- *   Launcher.run("9x", requestJson)  -> Rhino 1.7.15 (Orchestrator 9.0)
- *   Launcher.run("91x", requestJson) -> Rhino 1.9.1  (Orchestrator 9.1.1; needs a Java 11 runtime)
+ *   Launcher.run("91x", requestJson) -> Rhino 1.9.1 (Orchestrator 9.1; needs a Java 11 runtime)
  */
 public final class Launcher {
 
@@ -33,8 +30,6 @@ public final class Launcher {
     }
 
     private static String rhinoJar(String engine) {
-        if ("8x".equals(engine)) return "rhino-1.7R4.jar";
-        if ("9x".equals(engine)) return "rhino-1.7.15.jar";
         if ("91x".equals(engine)) return "rhino-1.9.1.jar";
         throw new IllegalArgumentException("unknown engine " + engine);
     }

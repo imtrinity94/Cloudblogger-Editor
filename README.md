@@ -1,23 +1,20 @@
 # Cloudblogger Editor
 
-**A vRO / VCF Orchestrator script console that runs your JavaScript on the real Rhino engines, in the browser.**
+**A VCF Operations Orchestrator 9.1 script console that runs your JavaScript on the real Rhino 1.9.1 engine, in the browser.**
 
 | Orchestrator | Engine | Language level |
 |---|---|---|
-| Aria Automation Orchestrator 8.x | Mozilla Rhino **1.7R4** | JavaScript 1.7 |
-| VCF Operations Orchestrator 9.0 | Mozilla Rhino **1.7.15** | ES6 mode (+ Java Map access) |
 | VCF Operations Orchestrator 9.1 | Mozilla Rhino **1.9.1** | ES6 mode, engine settings read from a real 9.1.2 server |
 
-Earlier versions of this project emulated vRO with the browser's own JavaScript engine and regex checks. That could never reproduce Rhino's behaviour (Java strings, `for each`, E4X, exactly which ES6+ syntax parses). Version 2 compiles the actual Rhino release tags (1.7.x to Java 8 bytecode, 1.9.1 to Java 11) and runs them in [CheerpJ](https://cheerpj.com), a WebAssembly JVM. The page is fully static, so it hosts on Vercel and nothing is sent to a server.
+Earlier versions emulated vRO with the browser's own JavaScript engine. That could never reproduce Rhino's behaviour (Java strings, `for each`, E4X, exactly which ES6+ syntax parses). The editor compiles the actual Rhino 1.9.1 release tag to Java 11 bytecode and runs it in [CheerpJ](https://cheerpj.com), a WebAssembly JVM. The page is fully static, so it hosts on Vercel and nothing is sent to a server. Versions up to 2.8.0 also ran 8.x (Rhino 1.7R4) and 9.0 (Rhino 1.7.15); 3.0.0 removed them.
 
 ## What behaves like Orchestrator
 
-- **Syntax and built-ins come from the real parser and runtime.** Arrow functions fail on 8.x and work on 9.x. `class` fails everywhere; spread in calls and `for (const x of ...)` still fail on 9.1, while `?.`, `??`, default parameters and destructuring with defaults work on 9.1 but not 9.0. See the [measured feature matrix](docs/feature-matrix.md).
+- **Syntax and built-ins come from the real parser and runtime.** Arrow functions, `let`/`const`, template literals, `?.`, `??`, destructuring and array/object spread work; `class`, spread in a function call and `async` fail, with the server's messages. See the [measured feature matrix](docs/feature-matrix.md).
 - **The 9.1 profile is checked against a real server.** All 58 language probes give the same result as Orchestrator 9.1.1 (build 25643527), and the test suite fails if that ever changes.
-- **Class shutter:** only `java.util.*` is reachable, which is the vRO default. `new java.io.File(...)` fails the way it does on a real server.
 - **Scripts run like an action.** They are wrapped in a function, so `return` gives the return value, and the Inputs tab supplies the parameters.
 - **Your own scripts.** "+ New script" starts a blank one and "Save current" keeps it under My scripts in your browser.
-- **Version-specific runtime.** 9.0 enables `FEATURE_ENABLE_JAVA_MAP_ACCESS` (`map.key`) and a `console` object; 8.x has neither. 9.1 copies the engine of a real 9.1.2 server (build 25907470), read from inside the appliance:
+- **The engine copies a real 9.1.2 server** (build 25907470), read from inside the appliance:
   - language version 200, interpreted, debug info on, interpreter stack depth 1500, cancel check every 10,000 instructions;
   - Rhino features exactly as the server reports them: 3, 5, 6, 14, 16 and 20 on, everything else off (so no `Intl`);
   - **Java access** switch for `com.vmware.scripting.javascript.allow-native-object`: off (the server default) removes `java`, `Packages` and `JavaImporter` and only `java.util.*` loads; on keeps the Java globals and lets Java classes load, as on a server where the property is true;
@@ -25,7 +22,7 @@ Earlier versions of this project emulated vRO with the browser's own JavaScript 
   - a SafeJSON-style `JSON.stringify` fallback (circular references become `"[Circular Reference]"`, Java objects become `{ __javaClass, __toString }`), written from the observed behaviour;
   - `File`, `FileReader` and `FileWriter` follow the server's `js-io-rights.conf` rules (plus the writable temp directory measured on 9.1.1), with the server's error message;
   - no `console`, `Command.execute` disabled, and every plug-in type the server exposes exists as a global (names only where the API catalog has no data).
-- **Syntax gate in the editor.** `class`, spread in a function call and `async` are marked as errors (every Orchestrator version rejects them); other ES6+ syntax is a warning on 8.x and a note on 9.x.
+- **Syntax gate in the editor.** `class`, spread in a function call and `async` are marked as errors; other ES6+ syntax gets a quiet note, because 8.x servers would reject it (keep ES5.1 for portable packages).
 - **Errors and line numbers come straight from Rhino.** They're labelled the way Orchestrator labels an action: `(Dynamic Script Module name : myAction#3)`.
 - **Runaway loops are stopped** by Rhino's instruction observer after 15 s.
 - **Serialization rules are flagged.** Returning an XML object or a function gets a note, because Orchestrator can't pass those between workflow elements.
@@ -84,18 +81,18 @@ Import the repo. `vercel.json` sets `public/` as the output directory with no bu
 ## Rebuilding the engines
 
 ```sh
-npm run build:engine   # needs git + JDK 11+; clones Rhino tags, compiles 1.7.x to Java 8 and 1.9.1 to Java 11
-npm test               # 342 tests on a desktop JVM (same jars as the browser), incl. real 9.1.1 outputs
+npm run build:engine   # needs git + JDK 11+; clones the Rhino 1.9.1 tag and compiles it to Java 11
+npm test               # 130 tests on a desktop JVM (same jars as the browser), incl. real 9.1.1 outputs
 npm run matrix         # regenerates docs/feature-matrix.md
 ```
 
 Layout:
 
 ```
-engine/java/vroconsole/Runner.java     compiled once per Rhino version (shutter, wrapping, timeouts)
-engine/launcher/vroconsole/Launcher.java  loads each engine in its own class loader
-public/engines/v-<hash>/*.jar          rhino-1.7R4, rhino-1.7.15, rhino-1.9.1, runner-8x/9x/91x, launcher
-public/engine/                         mocks, default inventory, version profiles, request builder
+engine/java/vroconsole/Runner.java     the Orchestrator rules around Rhino (shutter, wrapping, timeouts)
+engine/launcher/vroconsole/Launcher.java  loads the engine in its own class loader
+public/engines/v-<hash>/*.jar          rhino-1.9.1, runner-91x, launcher
+public/engine/                         mocks, default inventory, 9.1 profile, 9.1.2 global names, request builder
 engine/catalog/build-catalog.js        builds public/catalog/ from the modern-vroapi data
 public/catalog/                        API catalog: index, per-plug-in details, .d.ts, stubs.txt
 public/index.html, app.js, api.js      the console UI (Monaco editor, API Explorer)
