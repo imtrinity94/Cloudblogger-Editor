@@ -2,6 +2,11 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 2.7.1 — 2026-12-09
+
+### Fixed
+- **Run works as soon as the page says Ready.** In 2.6.2 the older engines started in Java straight after 9.1, and because CheerpJ runs one Java call at a time, a run waited until 9.0 and 8.x had finished starting. Now their jars download in the background over the network only (this never blocks a run), and each older engine starts in Java only once the page has been idle for a few seconds. If a run does arrive during such a start, the status line says it is finishing that start first.
+
 ## 2.7.0 — 2026-12-09
 
 ### Added

@@ -125,21 +125,41 @@
         return loadedEngines[engine];
     }
 
-    // Loads the older engines one after another while the page is idle, so switching version
-    // does not wait. A run always goes first: background loading pauses while one is running.
+    // Older engines, in two steps that keep the Run button responsive:
+    //  1. Download their jars with plain fetch() right away. This uses the network only, so it never
+    //     blocks the Java thread; CheerpJ later reads the jars from the browser cache.
+    //  2. Start each engine in Java only while the page is idle (no run, no typing for a few seconds),
+    //     because CheerpJ runs one Java call at a time and a run would otherwise wait behind it.
+    var RHINO_JAR = { "8x": "rhino-1.7R4.jar", "9x": "rhino-1.7.15.jar", "91x": "rhino-1.9.1.jar" };
+    var lastActivity = Date.now();
+    var bgWarming = null;
+    ["keydown", "pointerdown"].forEach(function (ev) {
+        document.addEventListener(ev, function () { lastActivity = Date.now(); }, true);
+    });
     function loadOthersInBackground() {
-        var queue = ENGINES.filter(function (e) { return e !== LATEST; }).reverse();   // 9.0, then 8.x
+        var others = ENGINES.filter(function (e) { return e !== LATEST; }).reverse();   // 9.0, then 8.x
+        var fetches = others.map(function (e) {
+            return Promise.all([RHINO_JAR[e], "runner-" + e + ".jar"].map(function (jar) {
+                return fetch(engineDir + "/" + jar, { priority: "low" }).then(function (r) { return r.arrayBuffer(); });
+            })).catch(function (err) { console.warn("Prefetch of " + ENGINE_NAME[e] + " failed:", err); });
+        });
+        var queue = others.slice();
         function next() {
             if (!queue.length) return;
-            if (running) { setTimeout(next, 1000); return; }
+            if (running || Date.now() - lastActivity < 4000) { setTimeout(next, 1000); return; }
             var e = queue.shift();
-            if (engineReady[e]) { next(); return; }
+            if (loadedEngines[e]) { next(); return; }
+            bgWarming = e;
             ensureEngine(e, true).catch(function (err) {
-                console.warn("Background load of " + ENGINE_NAME[e] + " failed; it will load on its first run:", err);
-            }).then(function () { setTimeout(next, 500); });
+                console.warn("Background start of " + ENGINE_NAME[e] + " failed; it will load on its first run:", err);
+            }).then(function () {
+                bgWarming = null;
+                setTimeout(next, 500);
+            });
         }
-        setTimeout(next, 1500);
+        Promise.all(fetches).then(function () { setTimeout(next, 1000); });
     }
+
     var running = false;
 
     function byId(id) { return document.getElementById(id); }
@@ -406,6 +426,11 @@
         var chain = Promise.resolve();
         engines.forEach(function (engine) {
             chain = chain.then(function () {
+                // CheerpJ runs one Java call at a time: say why a run waits for a background start.
+                if (bgWarming && bgWarming !== engine) {
+                    busy("Finishing the background start of " + ENGINE_NAME[bgWarming] + ", then running…");
+                    return loadedEngines[bgWarming].catch(function () {}).then(function () { return ensureEngine(engine); });
+                }
                 return ensureEngine(engine);
             }).then(function () {
                 busy("Running on " + ENGINE_NAME[engine] + "…");
