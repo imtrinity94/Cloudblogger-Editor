@@ -111,14 +111,34 @@
     }
 
     // One load per engine, shared by every caller (CheerpJ runs Java calls one at a time).
-    function ensureEngine(engine) {
+    // Only the latest engine loads at start; the others load in the background once it is ready.
+    var LATEST = "91x";
+    var engineReady = {};
+    function ensureEngine(engine, quiet) {
         if (!loadedEngines[engine]) {
-            busy("Loading " + ENGINE_NAME[engine] + " engine…");
             loadedEngines[engine] = withTimeout(launcher.warm(engine), 120000, "Loading the " + ENGINE_NAME[engine] + " engine").then(function (r) {
                 if (String(r) !== "ok") { loadedEngines[engine] = null; throw new Error(String(r)); }
+                engineReady[engine] = true;
             });
         }
+        if (!quiet && !engineReady[engine]) busy("Loading " + ENGINE_NAME[engine] + " engine…");
         return loadedEngines[engine];
+    }
+
+    // Loads the older engines one after another while the page is idle, so switching version
+    // does not wait. A run always goes first: background loading pauses while one is running.
+    function loadOthersInBackground() {
+        var queue = ENGINES.filter(function (e) { return e !== LATEST; }).reverse();   // 9.0, then 8.x
+        function next() {
+            if (!queue.length) return;
+            if (running) { setTimeout(next, 1000); return; }
+            var e = queue.shift();
+            if (engineReady[e]) { next(); return; }
+            ensureEngine(e, true).catch(function (err) {
+                console.warn("Background load of " + ENGINE_NAME[e] + " failed; it will load on its first run:", err);
+            }).then(function () { setTimeout(next, 500); });
+        }
+        setTimeout(next, 1500);
     }
     var running = false;
 
@@ -149,14 +169,16 @@
 
     // ------------------------------------------------------------- controls
 
-    // Version dropdown, latest first. Only the chosen engine is loaded; the others load the first time they run.
+    // Version dropdown, latest first. The latest engine loads at start, the others in the background.
     var versionSel = byId("versionSel");
     function paintVersion() { versionSel.value = state.version; }
     versionSel.addEventListener("change", function () {
         state.version = versionSel.value;
         save();
-        if (launcher && !running && !loadedEngines[state.version]) {
-            idle("ready", "Ready · the " + ENGINE_SHORT[state.version] + " engine loads on the first run");
+        if (launcher && !running) {
+            if (engineReady[state.version]) idle("ready", "Ready");
+            else if (loadedEngines[state.version]) idle("ready", "Ready · the " + ENGINE_SHORT[state.version] + " engine is loading in the background");
+            else idle("ready", "Ready · the " + ENGINE_SHORT[state.version] + " engine loads on the first run");
         }
     });
     paintVersion();
@@ -759,11 +781,13 @@
                 return L.setBaseDir("/app/" + engineDir);
             })
             .then(function () {
-                return ensureEngine(state.version);
+                return ensureEngine(LATEST);
             })
             .then(function () {
                 idle("ready", "Ready");
                 refreshButtons();
+                // Embedded runners (the guide demo) use 9.1 and load an older engine only when picked.
+                if (!(link && link.embed === "1")) loadOthersInBackground();
                 if (link && link.run === "1") run(link.v === "all" ? ENGINES : [state.version]);
                 tellParent({ type: "cbe-ready" });
             });

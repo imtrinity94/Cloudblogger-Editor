@@ -2,6 +2,12 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 2.6.2 — 2026-12-09
+
+### Changed
+- **Only the latest engine loads at start:** the page starts Rhino 1.9.1 (Orchestrator 9.1) whatever version was picked last, and is ready as soon as it has.
+- **Older engines load in the background** right after, 9.0 then 8.x, so switching version usually doesn't wait. A run always goes first: background loading pauses while a script runs, and running on an engine that is still loading waits for it. Embedded runners (the guide demo) still load an older engine only when it's picked.
+
 ## 2.6.1 — 2026-12-09
 
 ### Changed
