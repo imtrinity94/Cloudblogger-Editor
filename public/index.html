@@ -70,7 +70,20 @@
                     <div id="editor"></div>
                 </div>
 
+                <button class="cbe-side-rail" id="sideShow" title="Show the API Explorer and Properties" aria-label="Show side pane" hidden>
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span>API Explorer</span>
+                </button>
                 <aside class="cbe-side" id="side">
+                    <div class="cbe-side-tools">
+                        <button class="cbe-icon" id="sideWide" title="Widen the side pane" aria-label="Widen side pane" aria-pressed="false">
+                            <svg class="ico-wide" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L1.5 8 6 13M10 3l4.5 5L10 13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <svg class="ico-narrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3l4.5 5L2 13M14 3l-4.5 5 4.5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+                        <button class="cbe-icon" id="sideHide" title="Hide the side pane" aria-label="Hide side pane">
+                            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+                    </div>
                     <section class="cbe-acc open" id="accApi">
                         <button class="cbe-acc-head" aria-expanded="true"><span class="chev"></span>API Explorer</button>
                         <div class="cbe-acc-body">

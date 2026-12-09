@@ -244,6 +244,25 @@
         searchTimer = setTimeout(function () { logFilter.q = v.trim(); applyLogFilter(); }, 150);
     });
 
+    // Side pane: hide it to a slim rail, or widen it for long class and member names. Remembered.
+    var side = { hidden: false, wide: false };
+    try { side = JSON.parse(localStorage.getItem("cbe.side")) || side; } catch (e) { /* ignore */ }
+    function paintSide() {
+        document.body.classList.toggle("cbe-side-hidden", !!side.hidden);
+        document.body.classList.toggle("cbe-side-wide", !!side.wide);
+        byId("sideShow").hidden = !side.hidden;
+        var w = byId("sideWide");
+        w.setAttribute("aria-pressed", String(!!side.wide));
+        w.title = side.wide ? "Narrow the side pane" : "Widen the side pane";
+        try { localStorage.setItem("cbe.side", JSON.stringify(side)); } catch (e) { /* ignore */ }
+        if (editor) editor.layout();
+    }
+    byId("sideHide").addEventListener("click", function () { side.hidden = true; paintSide(); });
+    byId("sideShow").addEventListener("click", function () { side.hidden = false; paintSide(); });
+    byId("sideWide").addEventListener("click", function () { side.wide = !side.wide; paintSide(); });
+    paintSide();
+    window.cbeShowSide = function () { if (side.hidden) { side.hidden = false; paintSide(); } };
+
     // Right pane sections (API Explorer, Properties) open and close like Orchestrator's.
     Array.prototype.forEach.call(document.querySelectorAll(".cbe-acc-head"), function (h) {
         h.addEventListener("click", function () {

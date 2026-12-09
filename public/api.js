@@ -330,6 +330,7 @@
     // The explorer sits in the right pane (as in Orchestrator); "api" opens its section.
     function setNavMode(mode) {
         if (mode !== "api") return;
+        if (window.cbeShowSide) window.cbeShowSide();
         var acc = byId("accApi");
         if (acc && !acc.classList.contains("open")) acc.querySelector(".cbe-acc-head").click();
         if (!byId("apiTree").childNodes.length) renderTree();

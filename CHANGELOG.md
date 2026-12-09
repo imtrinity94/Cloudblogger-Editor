@@ -2,6 +2,15 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.1.4 — 2026-12-09
+
+### Added
+- **Hide and widen buttons** at the top right of the side pane (API Explorer and Properties).
+  - **Hide** gives the editor the full width and leaves a slim "API Explorer" rail on the right to bring the pane back.
+  - **Widen** takes the pane from 340px to 560px, for long class and member names.
+  - Both settings are remembered in your browser.
+  - "Open in API Explorer" from the editor's right-click menu shows the pane again if it is hidden.
+
 ## 3.1.3 — 2026-12-09
 
 ### Changed
