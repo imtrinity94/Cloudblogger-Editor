@@ -46,7 +46,7 @@
     }
 
     var state = load() || {
-        version: "9x",
+        version: "91x",
         sample: "rw-naming",
         code: null,
         inputs: [],
@@ -135,26 +135,17 @@
 
     // ------------------------------------------------------------- controls
 
-    function bindSeg(id, key, onChange) {
-        var seg = byId(id);
-        function paint() {
-            Array.prototype.forEach.call(seg.querySelectorAll("button"), function (b) {
-                b.setAttribute("aria-checked", String(b.dataset.value === state[key]));
-            });
+    // Version dropdown, latest first. Only the chosen engine is loaded; the others load the first time they run.
+    var versionSel = byId("versionSel");
+    function paintVersion() { versionSel.value = state.version; }
+    versionSel.addEventListener("change", function () {
+        state.version = versionSel.value;
+        save();
+        if (launcher && !running && !loadedEngines[state.version]) {
+            idle("ready", "Ready · the " + ENGINE_SHORT[state.version] + " engine loads on the first run");
         }
-        seg.addEventListener("click", function (e) {
-            var b = e.target.closest("button");
-            if (!b) return;
-            state[key] = b.dataset.value;
-            paint();
-            save();
-            if (onChange) onChange();
-        });
-        paint();
-        return paint;
-    }
-
-    var paintVersion = bindSeg("versionSeg", "version");
+    });
+    paintVersion();
 
     // --------------------------------------------------------- inputs/outputs
 

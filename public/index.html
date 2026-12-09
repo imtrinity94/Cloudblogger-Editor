@@ -63,11 +63,11 @@
                 <button class="cbe-btn primary" id="runBtn" disabled><span style="font-size: 12px;">▶</span> Run</button>
                 <button class="cbe-btn" id="runBothBtn" disabled title="Run on 8.x, 9.0 and 9.1 side by side (Ctrl+Shift+Enter)">Run on all</button>
                 <span class="cbe-field">Orchestrator
-                    <span class="cbe-seg" role="radiogroup" aria-label="Orchestrator version" id="versionSeg">
-                        <button role="radio" data-value="8x" title="Aria Automation Orchestrator 8.x — Rhino 1.7R4">8.x <small>Rhino 1.7R4</small></button>
-                        <button role="radio" data-value="9x" title="VCF Operations Orchestrator 9.0 — Rhino 1.7.15">9.0 <small>Rhino 1.7.15</small></button>
-                        <button role="radio" data-value="91x" title="VCF Operations Orchestrator 9.1.1 — Rhino 1.9.1">9.1 <small>Rhino 1.9.1</small></button>
-                    </span>
+                    <select class="cbe-select" id="versionSel" aria-label="Orchestrator version" title="Older engines load the first time you run on them">
+                        <option value="91x">9.1 · Rhino 1.9.1 (latest)</option>
+                        <option value="9x">9.0 · Rhino 1.7.15</option>
+                        <option value="8x">8.x · Rhino 1.7R4</option>
+                    </select>
                 </span>
             </div>
 

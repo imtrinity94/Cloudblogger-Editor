@@ -476,3 +476,10 @@ body.cbe-embed #themeBtn,
 body.cbe-embed #enlargeBtn { display: none; }
 body.cbe-embed .cbe-header { padding: 6px 12px; font-size: 14px; }
 body.cbe-embed .cbe-header .logo { width: 18px; height: 18px; }
+
+/* Orchestrator version dropdown (latest first). */
+.cbe-select {
+    font: 13px var(--sans); color: inherit; background: transparent;
+    border: 1px solid var(--border); border-radius: 3px; padding: 4px 8px; cursor: pointer;
+}
+.cbe-select option { color: #1f2328; background: #ffffff; }

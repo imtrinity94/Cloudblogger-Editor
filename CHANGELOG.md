@@ -2,6 +2,14 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 2.5.0 — 2026-12-09
+
+### Changed
+- **Orchestrator version is a dropdown**, latest first: 9.1 · Rhino 1.9.1 (latest), 9.0 · Rhino 1.7.15, 8.x · Rhino 1.7R4. It replaces the three buttons.
+- **New visitors start on 9.1** (was 9.0). A version a visitor picked before is kept.
+- **Older engines load lazily:** only the chosen engine loads at start; 9.0 and 8.x load the first time a script runs on them, and the status line says so when you pick one.
+- `guide-demo.html`: each sample has the same dropdown next to **Run**, with 9.1.1 selected; the runner loads an older engine only when it's picked.
+
 ## 2.4.0 — 2026-12-09
 
 ### Added

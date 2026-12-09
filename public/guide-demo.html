@@ -32,6 +32,7 @@
     border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; text-decoration: none; }
   .btn.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
   .badge { font-size: 12px; color: var(--sim); background: var(--sim-low); border-radius: 4px; padding: 1px 8px; }
+  .vsel { font: 13px system-ui, sans-serif; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
   .slot { display: none; border-top: 1px solid var(--line); height: 520px; }
   .slot.open { display: block; }
   #runner { position: absolute; left: 0; top: 0; width: 0; height: 0; border: 0; visibility: hidden; }
@@ -42,19 +43,24 @@
 <body>
 <main>
   <h1>Runnable samples: run in the page</h1>
-  <p class="lead">A mock-up for the VCF Orchestrator Guide. Each sample runs on Orchestrator 9.1.1's engine (Rhino 1.9.1) in a compact editor under it.</p>
-  <p class="muted">The page keeps one runner. The first run loads the Java runtime and the 9.1 engine, which takes a while. After that, every sample on the page runs straight away, because the runner moves to the sample you click instead of starting again.</p>
+  <p class="lead">A mock-up for the VCF Orchestrator Guide. Each sample runs in a compact editor under it, on the latest engine (9.1.1, Rhino 1.9.1) unless you pick an older one.</p>
+  <p class="muted">The page keeps one runner. The first run loads the Java runtime and the 9.1 engine, which takes a while. After that, every sample on the page runs straight away, because the runner moves to the sample you click instead of starting again. The 9.0 and 8.x engines load only the first time you pick them.</p>
 
   <h2>Optional chaining</h2>
   <div class="sample" data-title="Recipe 4.1: optional chaining">
-    <div class="sample-head"><span class="t">Optional chaining and nullish coalescing</span><span class="sp"></span><span class="badge">Simulated · Rhino 1.9.1 · mock classes</span></div>
+    <div class="sample-head"><span class="t">Optional chaining and nullish coalescing</span><span class="sp"></span><span class="badge">Simulated · mock classes</span></div>
 <pre class="code">// Optional chaining and nullish coalescing: 9.1.1.
 var vm = { name: "web-01", config: null };
 var name = vm?.name ?? "unknown";
 var cpus = vm.config?.cpus ?? 1;
 System.log(name + " has " + cpus + " vCPU");</pre>
     <div class="sample-foot">
-      <button class="btn js-run" type="button">▶ Run on 9.1.1</button>
+      <select class="vsel" aria-label="Orchestrator version">
+        <option value="91x">9.1.1 · Rhino 1.9.1 (latest)</option>
+        <option value="9x">9.0 · Rhino 1.7.15</option>
+        <option value="8x">8.x · Rhino 1.7R4</option>
+      </select>
+      <button class="btn js-run" type="button">▶ Run</button>
       <a class="btn secondary js-open" target="_blank" rel="noopener">Open in editor ↗</a>
       <span class="js-state"></span>
     </div>
@@ -63,13 +69,18 @@ System.log(name + " has " + cpus + " vCPU");</pre>
 
   <h2>Destructuring and default values</h2>
   <div class="sample" data-title="Recipe 4.1: destructuring">
-    <div class="sample-head"><span class="t">Destructuring with a default</span><span class="sp"></span><span class="badge">Simulated · Rhino 1.9.1 · mock classes</span></div>
+    <div class="sample-head"><span class="t">Destructuring with a default</span><span class="sp"></span><span class="badge">Simulated · mock classes</span></div>
 <pre class="code">// Destructuring with a default value: 9.1.1.
 var vm = { name: "db-01", memoryGb: 16 };
 var { name, cpus = 2, memoryGb } = vm;
 System.log(name + ": " + cpus + " vCPU, " + memoryGb + " GB");</pre>
     <div class="sample-foot">
-      <button class="btn js-run" type="button">▶ Run on 9.1.1</button>
+      <select class="vsel" aria-label="Orchestrator version">
+        <option value="91x">9.1.1 · Rhino 1.9.1 (latest)</option>
+        <option value="9x">9.0 · Rhino 1.7.15</option>
+        <option value="8x">8.x · Rhino 1.7R4</option>
+      </select>
+      <button class="btn js-run" type="button">▶ Run</button>
       <a class="btn secondary js-open" target="_blank" rel="noopener">Open in editor ↗</a>
       <span class="js-state"></span>
     </div>
@@ -86,8 +97,9 @@ System.log(name + ": " + cpus + " vCPU, " + memoryGb + " GB");</pre>
     return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
   function codeOf(sample) { return sample.querySelector("pre.code").textContent; }
+  function verOf(sample) { return sample.querySelector(".vsel").value; }
   function linkFor(sample, embed) {
-    return base + "#v=91x&run=1" + (embed ? "&embed=1" : "") +
+    return base + "#v=" + verOf(sample) + "&run=1" + (embed ? "&embed=1" : "") +
       "&title=" + encodeURIComponent(sample.getAttribute("data-title")) + "&code=" + b64url(codeOf(sample));
   }
   function setState(sample, text) {
@@ -120,24 +132,26 @@ System.log(name + ": " + cpus + " vCPU, " + memoryGb + " GB");</pre>
     }
   });
   function send(sample) {
-    frame.contentWindow.postMessage({ type: "cbe-run", v: "91x", code: codeOf(sample), title: sample.getAttribute("data-title") }, base.replace(/\/$/, ""));
+    frame.contentWindow.postMessage({ type: "cbe-run", v: verOf(sample), code: codeOf(sample), title: sample.getAttribute("data-title") }, base.replace(/\/$/, ""));
   }
   Array.prototype.forEach.call(document.querySelectorAll(".sample"), function (sample) {
-    sample.querySelector(".js-open").href = linkFor(sample, false);
+    var openLink = sample.querySelector(".js-open");
+    openLink.href = linkFor(sample, false);
+    sample.querySelector(".vsel").addEventListener("change", function () { openLink.href = linkFor(sample, false); });
     sample.querySelector(".js-run").addEventListener("click", function () {
       open(sample);
       if (!frame) {
         frame = document.createElement("iframe");
         frame.id = "runner";
-        frame.title = "Cloudblogger Editor running the sample on Rhino 1.9.1";
+        frame.title = "Cloudblogger Editor running the sample";
         frame.src = linkFor(sample, true);
         document.body.appendChild(frame);
-        setState(sample, "Loading the 9.1 engine (first run only)…");
+        setState(sample, "Loading the engine (first run only)…");
       } else if (ready) {
         send(sample);
       } else {
         queued = sample;
-        setState(sample, "Loading the 9.1 engine (first run only)…");
+        setState(sample, "Loading the engine (first run only)…");
       }
       frame.classList.add("shown");
       place();
