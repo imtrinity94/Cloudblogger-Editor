@@ -372,8 +372,9 @@
                 return ensureEngine(engine);
             }).then(function () {
                 busy("Running on " + ENGINE_NAME[engine] + "…");
+                var started = Date.now();
                 return callEngine(engine, buildRequest(engine)).then(function (res) {
-                    results.push({ engine: engine, res: res });
+                    results.push({ engine: engine, res: res, started: started });
                 });
             });
         });
@@ -421,7 +422,17 @@
         return e;
     }
 
-    var LEVEL = { info: "INFO", warning: "WARN", error: "ERROR", debug: "DEBUG" };
+    var LEVEL = { info: "INFO", warning: "WARNING", error: "ERROR", debug: "DEBUG" };
+
+    // Orchestrator's log prefix: "2026-12-09 12:18:05.123 +05:30", in the viewer's time zone.
+    function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = "0" + n; return n; }
+    function vroTimestamp(ms) {
+        var d = new Date(ms);
+        var off = -d.getTimezoneOffset();
+        return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " +
+            pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()) + "." + pad(d.getMilliseconds(), 3) + " " +
+            (off < 0 ? "-" : "+") + pad(Math.floor(Math.abs(off) / 60)) + ":" + pad(Math.abs(off) % 60);
+    }
 
     function renderResults(results) {
         els.output.innerHTML = "";
@@ -440,7 +451,9 @@
             var log = el("div", "log");
             (res.logs || []).forEach(function (l) {
                 var line = el("div", "log-line " + l.level);
-                line.appendChild(el("span", "ts", (l.t / 1000).toFixed(3) + "s"));
+                var ts = el("span", "ts", vroTimestamp((r.started || Date.now()) + (l.t || 0)));
+                ts.title = "+" + ((l.t || 0) / 1000).toFixed(3) + " s into the run";
+                line.appendChild(ts);
                 line.appendChild(el("span", "lvl", LEVEL[l.level] || l.level));
                 line.appendChild(el("span", "msg", l.msg));
                 log.appendChild(line);

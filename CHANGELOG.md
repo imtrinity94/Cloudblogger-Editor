@@ -2,6 +2,12 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 2.5.1 — 2026-12-09
+
+### Changed
+- **Output looks like Orchestrator's log viewer:** black in both light and dark mode, light text, yellow warnings and red errors.
+- **Log lines carry Orchestrator's date prefix**, e.g. `2026-12-09 12:18:05.123 +05:30 INFO`, in your time zone; hover a timestamp for the offset into the run. Warnings are labelled `WARNING` as in Orchestrator.
+
 ## 2.5.0 — 2026-12-09
 
 ### Changed
