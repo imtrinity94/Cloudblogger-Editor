@@ -60,6 +60,12 @@
                         <label class="cbe-check" id="javaField" title="com.vmware.scripting.javascript.allow-native-object. Off (server default): java, Packages and JavaImporter are removed and only java.util.* classes load. On: the Java globals stay and Java classes load, as on a server where the property is true.">
                             <input type="checkbox" id="javaToggle"> Java access
                         </label>
+                        <span class="cbe-spacer"></span>
+                        <span class="cbe-zoom" role="group" aria-label="Editor text size">
+                            <button id="zoomOut" title="Smaller text (Ctrl+-)" aria-label="Smaller text">&minus;</button>
+                            <button id="zoomReset" title="Reset text size (Ctrl+0)">13px</button>
+                            <button id="zoomIn" title="Larger text (Ctrl+=)" aria-label="Larger text">+</button>
+                        </span>
                     </div>
                     <div id="editor"></div>
                 </div>

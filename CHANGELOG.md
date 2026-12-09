@@ -2,6 +2,14 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.1.2 — 2026-12-09
+
+### Added
+- **Text size buttons** for the code editor (− / size / +) at the right of the Runtime Environment row, also on Ctrl+- / Ctrl+= / Ctrl+0 inside the editor. Range 10–24px, remembered in your browser; the Mocks editor follows the same size.
+
+### Changed
+- The editor's default text size is 13px (was Orchestrator's 12px), with line height scaled to match.
+
 ## 3.1.1 — 2026-12-09
 
 ### Fixed

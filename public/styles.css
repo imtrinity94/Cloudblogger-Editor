@@ -237,6 +237,14 @@ body[cds-theme="dark"] .cbe-head-icon .ico-moon { display: none; }
 .cbe-code { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .cbe-runtime { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px 8px; }
 #editor { flex: 1; min-height: 120px; border-top: 1px solid var(--line); }
+.cbe-zoom { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.cbe-zoom button {
+    height: 24px; min-width: 26px; padding: 0 6px; border: 0; background: transparent; cursor: pointer;
+    font: 500 14px/22px var(--sans); color: var(--text-2);
+}
+.cbe-zoom button + button { border-left: 1px solid var(--line); }
+.cbe-zoom button:hover { color: var(--accent); background: var(--surface-2); }
+.cbe-zoom #zoomReset { font-size: 12px; min-width: 44px; }
 
 .cbe-side { width: 340px; flex-shrink: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line); overflow: hidden; }
 .cbe-acc { display: flex; flex-direction: column; min-height: 0; border-bottom: 1px solid var(--line); }

@@ -812,6 +812,25 @@
 
     function isDark() { return darkMode; }
 
+    // Editor text size: the - / + buttons and Ctrl+- / Ctrl+= / Ctrl+0 in the editor; remembered in this browser.
+    var ZOOM_DEFAULT = 13, ZOOM_MIN = 10, ZOOM_MAX = 24;
+    var editorZoom = ZOOM_DEFAULT;
+    try { editorZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, parseInt(localStorage.getItem("cbe.zoom"), 10) || ZOOM_DEFAULT)); } catch (e) { /* ignore */ }
+    function setZoom(size) {
+        editorZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, size));
+        byId("zoomReset").textContent = editorZoom + "px";
+        byId("zoomOut").disabled = editorZoom <= ZOOM_MIN;
+        byId("zoomIn").disabled = editorZoom >= ZOOM_MAX;
+        var opts = { fontSize: editorZoom, lineHeight: Math.round(editorZoom * 1.4) };
+        if (editor) editor.updateOptions(opts);
+        if (fixtureEditor) fixtureEditor.updateOptions(opts);
+        try { localStorage.setItem("cbe.zoom", String(editorZoom)); } catch (e) { /* ignore */ }
+    }
+    byId("zoomOut").addEventListener("click", function () { setZoom(editorZoom - 1); });
+    byId("zoomIn").addEventListener("click", function () { setZoom(editorZoom + 1); });
+    byId("zoomReset").addEventListener("click", function () { setZoom(ZOOM_DEFAULT); });
+    setZoom(editorZoom);
+
     function setTheme(dark) {
         darkMode = dark;
         document.body.setAttribute("cds-theme", dark ? "dark" : "light");
@@ -921,10 +940,10 @@
                     language: "javascript",
                     theme: isDark() ? "vs-dark" : "vs",
                     automaticLayout: true,
-                    // Orchestrator's script editor: Consolas 12px on 16px lines.
+                    // Consolas as in Orchestrator; size from the zoom buttons (default 13px).
                     fontFamily: "Consolas, 'Courier New', monospace",
-                    fontSize: 12,
-                    lineHeight: 16,
+                    fontSize: editorZoom,
+                    lineHeight: Math.round(editorZoom * 1.4),
                     minimap: { enabled: false },
                     renderLineHighlight: "all",
                     scrollBeyondLastLine: false,
@@ -942,6 +961,9 @@
                 syntaxGate();
                 if (window.CbeApi.ready()) window.CbeApi.attachMonaco(monaco, editor);
                 editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, function () { run([state.version]); });
+                editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Equal, function () { setZoom(editorZoom + 1); });
+                editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Minus, function () { setZoom(editorZoom - 1); });
+                editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Digit0, function () { setZoom(ZOOM_DEFAULT); });
                 // F11-style toggle that works while typing in the editor.
                 editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyF, function () {
                     setEnlarged(!document.body.classList.contains("cbe-fullscreen"));
@@ -958,7 +980,7 @@
             theme: isDark() ? "vs-dark" : "vs",
             automaticLayout: true,
             fontFamily: "Consolas, Monaco, 'Courier New', monospace",
-            fontSize: 13,
+            fontSize: editorZoom,
             minimap: { enabled: false },
             scrollBeyondLastLine: false,
             tabSize: 2
