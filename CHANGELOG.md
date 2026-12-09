@@ -2,6 +2,14 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 2.4.0 — 2026-12-09
+
+### Added
+- **Embed message API:** in embed mode the host page can send `{ type: "cbe-run", code, v, title }` to the runner, which loads the script and runs it without reloading. The runner answers `cbe-ready` once its engine is loaded and `cbe-done` after each run. Messages are only taken from the parent window.
+
+### Changed
+- `guide-demo.html` now shows the chosen option only: samples run on 9.1.1 (Rhino 1.9.1) in the page, and one runner serves every sample, so the engine loads once per page.
+
 ## 2.3.0 — 2026-12-09
 
 ### Added

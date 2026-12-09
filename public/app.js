@@ -154,7 +154,7 @@
         return paint;
     }
 
-    bindSeg("versionSeg", "version");
+    var paintVersion = bindSeg("versionSeg", "version");
 
     // --------------------------------------------------------- inputs/outputs
 
@@ -395,10 +395,30 @@
         }).then(function () {
             running = false;
             refreshButtons();
+            tellParent({ type: "cbe-done" });
+            if (pendingRun) { pendingRun = false; run([state.version]); }
         });
     }
 
     els.runBtn.addEventListener("click", function () { run([state.version]); });
+
+    // Embed mode: the host page keeps one runner and sends scripts to it, so the engine loads once.
+    // Message: { type: "cbe-run", code: "...", v: "8x" | "9x" | "91x" } from the parent window only.
+    function tellParent(msg) {
+        if (link && link.embed === "1" && window.parent !== window) window.parent.postMessage(msg, "*");
+    }
+    window.addEventListener("message", function (e) {
+        if (!link || link.embed !== "1" || e.source !== window.parent) return;
+        var d = e.data || {};
+        if (d.type !== "cbe-run" || typeof d.code !== "string") return;
+        if (["8x", "9x", "91x"].indexOf(d.v) !== -1) { state.version = d.v; paintVersion(); }
+        if (d.title) byId("linkNote").textContent = "Opened from a link: " + d.title;
+        if (editor) editor.setValue(d.code);
+        state.code = d.code;
+        if (launcher && !running) run([state.version]);
+        else pendingRun = true;
+    });
+    var pendingRun = false;
     els.runBothBtn.addEventListener("click", function () { run(ENGINES); });
 
     // ------------------------------------------------------------ rendering
@@ -720,6 +740,7 @@
                 idle("ready", "Ready");
                 refreshButtons();
                 if (link && link.run === "1") run(link.v === "all" ? ENGINES : [state.version]);
+                tellParent({ type: "cbe-ready" });
             });
     }
 
