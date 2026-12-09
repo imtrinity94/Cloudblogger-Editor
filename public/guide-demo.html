@@ -33,6 +33,8 @@
   .btn.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
   .badge { font-size: 12px; color: var(--sim); background: var(--sim-low); border-radius: 4px; padding: 1px 8px; }
   .vsel { font: 13px system-ui, sans-serif; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+  .sample-inputs { padding: 8px 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  .sample-inputs input { font: 13px ui-monospace, Consolas, monospace; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; width: 140px; }
   .slot { display: none; border-top: 1px solid var(--line); height: 520px; }
   .slot.open { display: block; }
   #runner { position: absolute; left: 0; top: 0; width: 0; height: 0; border: 0; visibility: hidden; }
@@ -87,6 +89,106 @@ System.log(name + ": " + cpus + " vCPU, " + memoryGb + " GB");</pre>
     <div class="slot"></div>
   </div>
 
+
+  <h2>vCenter: describe the registered vCenters</h2>
+  <p class="muted">From recipe 8.1. The vSphere plug-in is mocked with a small lab inventory: one vCenter, <code>vcsa01.vmw.lab</code>, with three hosts and six VMs.</p>
+  <div class="sample" data-title="Recipe 8.1: describeVcenters">
+    <div class="sample-head"><span class="t">com.vcfguide.chapter8/describeVcenters</span><span class="sp"></span><span class="badge">Simulated · mock vCenter</span></div>
+<pre class="code">// Describes every vCenter registered with the vSphere plug-in.
+var lines = [];
+var connections = VcPlugin.allSdkConnections;
+for (var i = 0; i &lt; connections.length; i++) {
+    var sdk = connections[i];
+    var about = sdk.about;
+    // id is the host name; name is the full SDK URL, https://…:443/sdk
+    var line = sdk.id + ": " + about.fullName + " (API " + about.apiVersion + ")";
+    lines.push(line);
+    System.log(line);
+}
+if (lines.length === 0) {
+    System.warn("No vCenter is registered with the vSphere plug-in");
+}
+return lines;</pre>
+    <div class="sample-foot">
+      <select class="vsel" aria-label="Orchestrator version">
+        <option value="91x">9.1.1 · Rhino 1.9.1 (latest)</option>
+        <option value="9x">9.0 · Rhino 1.7.15</option>
+        <option value="8x">8.x · Rhino 1.7R4</option>
+      </select>
+      <button class="btn js-run" type="button">▶ Run</button>
+      <a class="btn secondary js-open" target="_blank" rel="noopener">Open in editor ↗</a>
+      <span class="js-state"></span>
+    </div>
+    <div class="slot"></div>
+  </div>
+
+  <h2>vCenter: find a VM by name</h2>
+  <p class="muted">From recipe 8.1. The action takes an input; change it and run again.</p>
+  <div class="sample" data-title="Recipe 8.1: findVmByName">
+    <div class="sample-head"><span class="t">com.vcfguide.chapter8/findVmByName</span><span class="sp"></span><span class="badge">Simulated · mock vCenter</span></div>
+<pre class="code">if (!vmName) {
+    throw "findVmByName: vmName is empty";
+}
+if (vmName.indexOf("'") &gt;= 0) {
+    throw "findVmByName: names with an apostrophe aren't supported: " + vmName;
+}
+
+// The plug-in filters by name before it builds the VM objects.
+var query = "xpath:name='" + vmName + "'";
+var vms = VcPlugin.getAllVirtualMachines(null, query);
+
+if (!vms || vms.length === 0) {
+    throw "No VM called " + vmName + " in any registered vCenter";
+}
+if (vms.length &gt; 1) {
+    var where = [];
+    for (var i = 0; i &lt; vms.length; i++) {
+        where.push(vms[i].sdkConnection.id);
+    }
+    throw vms.length + " VMs are called " + vmName + ", in " + where.join(", ");
+}
+System.log("Found " + vmName + " in " + vms[0].sdkConnection.id + " (" + vms[0].id + ")");
+return vms[0];</pre>
+    <div class="sample-inputs">Input <code>vmName</code> (string) <input class="js-input" data-name="vmName" value="web-01" spellcheck="false" aria-label="vmName"> <span class="muted">Try <code>db-01</code> or a name that doesn't exist.</span></div>
+    <div class="sample-foot">
+      <select class="vsel" aria-label="Orchestrator version">
+        <option value="91x">9.1.1 · Rhino 1.9.1 (latest)</option>
+        <option value="9x">9.0 · Rhino 1.7.15</option>
+        <option value="8x">8.x · Rhino 1.7R4</option>
+      </select>
+      <button class="btn js-run" type="button">▶ Run</button>
+      <a class="btn secondary js-open" target="_blank" rel="noopener">Open in editor ↗</a>
+      <span class="js-state"></span>
+    </div>
+    <div class="slot"></div>
+  </div>
+
+  <h2>vCenter: count powered-on VMs</h2>
+  <p class="muted">From recipe 6.1. Four of the six mock VMs are powered on.</p>
+  <div class="sample" data-title="Recipe 6.1: countPoweredOnVms">
+    <div class="sample-head"><span class="t">com.vcfguide.chapter6/countPoweredOnVms</span><span class="sp"></span><span class="badge">Simulated · mock vCenter</span></div>
+<pre class="code">// Returns the number of powered-on VMs across every registered vCenter.
+var vms = VcPlugin.getAllVirtualMachines();
+var count = 0;
+for (var i = 0; i &lt; vms.length; i++) {
+    if (vms[i].runtime.powerState.value === "poweredOn") {
+        count++;
+    }
+}
+return count;</pre>
+    <div class="sample-foot">
+      <select class="vsel" aria-label="Orchestrator version">
+        <option value="91x">9.1.1 · Rhino 1.9.1 (latest)</option>
+        <option value="9x">9.0 · Rhino 1.7.15</option>
+        <option value="8x">8.x · Rhino 1.7R4</option>
+      </select>
+      <button class="btn js-run" type="button">▶ Run</button>
+      <a class="btn secondary js-open" target="_blank" rel="noopener">Open in editor ↗</a>
+      <span class="js-state"></span>
+    </div>
+    <div class="slot"></div>
+  </div>
+
   <p class="muted">The runner is real Rhino with mock vRO classes, not a real Orchestrator server. "Checked" notes in the book stay for runs on the real lab.</p>
 </main>
 <script>
@@ -98,9 +200,16 @@ System.log(name + ": " + cpus + " vCPU, " + memoryGb + " GB");</pre>
   }
   function codeOf(sample) { return sample.querySelector("pre.code").textContent; }
   function verOf(sample) { return sample.querySelector(".vsel").value; }
+  // Each input box is a string input; the editor takes JavaScript expressions, so it is sent as a JSON string.
+  function inputsOf(sample) {
+    return Array.prototype.map.call(sample.querySelectorAll(".js-input"), function (i) {
+      return { name: i.getAttribute("data-name"), value: JSON.stringify(i.value) };
+    });
+  }
   function linkFor(sample, embed) {
     return base + "#v=" + verOf(sample) + "&run=1" + (embed ? "&embed=1" : "") +
-      "&title=" + encodeURIComponent(sample.getAttribute("data-title")) + "&code=" + b64url(codeOf(sample));
+      "&title=" + encodeURIComponent(sample.getAttribute("data-title")) + "&code=" + b64url(codeOf(sample)) +
+      (sample.querySelector(".js-input") ? "&in=" + b64url(JSON.stringify(inputsOf(sample))) : "");
   }
   function setState(sample, text) {
     Array.prototype.forEach.call(document.querySelectorAll(".js-state"), function (x) { x.textContent = ""; });
@@ -132,12 +241,15 @@ System.log(name + ": " + cpus + " vCPU, " + memoryGb + " GB");</pre>
     }
   });
   function send(sample) {
-    frame.contentWindow.postMessage({ type: "cbe-run", v: verOf(sample), code: codeOf(sample), title: sample.getAttribute("data-title") }, base.replace(/\/$/, ""));
+    frame.contentWindow.postMessage({ type: "cbe-run", v: verOf(sample), code: codeOf(sample), inputs: inputsOf(sample), title: sample.getAttribute("data-title") }, base.replace(/\/$/, ""));
   }
   Array.prototype.forEach.call(document.querySelectorAll(".sample"), function (sample) {
     var openLink = sample.querySelector(".js-open");
     openLink.href = linkFor(sample, false);
     sample.querySelector(".vsel").addEventListener("change", function () { openLink.href = linkFor(sample, false); });
+    Array.prototype.forEach.call(sample.querySelectorAll(".js-input"), function (i) {
+      i.addEventListener("input", function () { openLink.href = linkFor(sample, false); });
+    });
     sample.querySelector(".js-run").addEventListener("click", function () {
       open(sample);
       if (!frame) {

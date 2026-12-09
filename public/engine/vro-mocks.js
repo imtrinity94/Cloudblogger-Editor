@@ -999,7 +999,7 @@
             id: vc.name,
             name: vc.name,
             sdkId: vc.name,
-            about: { version: vc.version || "9.0.0", fullName: "VMware vCenter Server " + (vc.version || "9.0.0") },
+            about: { version: vc.version || "9.0.0", apiVersion: (vc.version || "9.0.0") + ".0", fullName: "VMware vCenter Server " + (vc.version || "9.0.0") },
             toString: function () { return vc.name; }
         };
         Object.defineProperty(sdk, "__vroType", { value: "VC:SdkConnection", enumerable: false });

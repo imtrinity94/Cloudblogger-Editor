@@ -2,6 +2,15 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 2.6.0 — 2026-12-09
+
+### Added
+- **Inputs from a link or the host page:** `&in=<base64url JSON>` in a link, or `inputs` in a `cbe-run` message, sets the script's inputs as `[{ "name": "vmName", "value": "\"web-01\"" }]` (each value a JavaScript expression, as in the Inputs tab).
+- `guide-demo.html`: three vCenter samples on the mock inventory, from the VCF Orchestrator Guide: `describeVcenters` and `findVmByName` (recipe 8.1, with an editable `vmName` input) and `countPoweredOnVms` (recipe 6.1).
+
+### Fixed
+- The mock vCenter's `about` object now has `apiVersion` (for example `9.0.0.0`); it was `undefined`.
+
 ## 2.5.2 — 2026-12-09
 
 ### Removed

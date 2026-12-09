@@ -42,7 +42,21 @@
             while (b64.length % 4) b64 += "=";
             q.code = decodeURIComponent(escape(atob(b64)));
         } catch (e) { return null; }
+        q.inputs = [];
+        if (q["in"]) {
+            try {
+                var ib = q["in"].replace(/-/g, "+").replace(/_/g, "/");
+                while (ib.length % 4) ib += "=";
+                q.inputs = cleanInputs(JSON.parse(decodeURIComponent(escape(atob(ib)))));
+            } catch (e) { q.inputs = []; }
+        }
         return q;
+    }
+    // Inputs from a link or a host page: [{ name, value }], value being a JavaScript expression.
+    function cleanInputs(list) {
+        if (!(list instanceof Array)) return [];
+        return list.filter(function (x) { return x && typeof x.name === "string" && /^[A-Za-z_$][\w$]*$/.test(x.name); })
+            .map(function (x) { return { name: x.name, value: String(x.value === undefined ? "" : x.value) }; });
     }
 
     var state = load() || {
@@ -55,7 +69,7 @@
 
     if (link) {
         state.code = link.code;
-        state.inputs = [];
+        state.inputs = link.inputs;
         state.sample = "link";
         if (link.v && link.v !== "all" && ["8x", "9x", "91x"].indexOf(link.v) !== -1) state.version = link.v;
         if (link.v === "all") state.version = "91x";
@@ -407,6 +421,8 @@
         if (d.title) byId("linkNote").textContent = "Opened from a link: " + d.title;
         if (editor) editor.setValue(d.code);
         state.code = d.code;
+        state.inputs = cleanInputs(d.inputs || []);
+        renderIo();
         if (launcher && !running) run([state.version]);
         else pendingRun = true;
     });
