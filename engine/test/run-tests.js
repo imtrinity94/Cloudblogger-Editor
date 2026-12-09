@@ -191,6 +191,9 @@ test("9.1.1: Command.execute is disabled", ["91x"], "new Command('echo hi').exec
     err(/^InternalError: This method is disabled for security reasons\. 'Command' is deprecated/));
 test("8.x/9.0: Command is a no-op mock", ["8x", "9x"], "var c = new Command(['ls', '-l']); return c.execute(true) + '|' + c.command;", ok("0|ls -l"));
 
+test("Server.log shows the detail in brackets", both, "Server.warn('WARN event', 'Logged from my script'); Server.log('plain');",
+    r => r.ok && r.logs[0].level === "warning" && r.logs[0].msg === "[Server] WARN event (Logged from my script)" && r.logs[1].msg === "[Server] plain" ? null : JSON.stringify(r.logs));
+
 // ------------------------------------------------------------- API catalog stubs
 
 const stubLog = (re) => (r) => r.ok && r.logs.some(l => l.level === "debug" && re.test(l.msg)) ? null : "no stub line " + re + " in " + JSON.stringify(r.logs);

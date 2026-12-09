@@ -290,17 +290,20 @@ body[cds-theme="light"] .cbe-seg button[aria-checked="true"] small { color: #fff
 }
 .cbe-tab-body.active { display: flex; flex-direction: column; }
 
-/* Output: Orchestrator's log viewer, black in both themes */
-.cbe-tab-body[data-tab="output"] { background: #000; }
+/* Output: Orchestrator's log viewer colours, the same in light and dark mode */
+.cbe-tab-body[data-tab="output"] { background: #0f171c; }
 #output {
-    --output-fg: #e6e6e6;
-    --muted: #8c8c8c;
-    --border: #2b2b2b;
-    --text: #f2f2f2;
-    --warn: #f0c000;
-    --err: #ff5f56;
-    --ok: #5cb85c;
-    background: #000;
+    --output-fg: #89cbdf;      /* System.* messages */
+    --server-fg: #be90d6;      /* Server.* events */
+    --muted: #a7a7a7;          /* timestamps */
+    --border: #2a3a44;
+    --text: #e6eef2;
+    --lvl-info: #49afd9;
+    --lvl-debug: #00968b;
+    --warn: #fdd00a;
+    --err: #f54f47;
+    --ok: #5eb715;
+    background: #0f171c;
     flex: 1;
     display: flex;
     min-height: 0;
@@ -322,13 +325,13 @@ body[cds-theme="light"] .cbe-seg button[aria-checked="true"] small { color: #fff
 .cbe-badge.fail { color: var(--err); }
 
 .log { flex: 1; overflow: auto; padding: 8px 0; line-height: 1.5; }
-.log-line { display: flex; gap: 8px; padding: 0 10px; white-space: pre-wrap; word-break: break-word; }
-.log-line .ts { color: var(--muted); flex: none; min-width: 30ch; }
-.log-line .lvl { flex: none; width: 64px; color: var(--muted); }
-.log-line.info .lvl { color: var(--output-fg); }
-.log-line.warning, .log-line.warning .lvl { color: var(--warn); }
-.log-line.error, .log-line.error .lvl { color: var(--err); }
-.log-line.debug, .log-line.debug .lvl { color: var(--muted); }
+.log-line { display: block; padding: 0 10px; white-space: pre-wrap; word-break: break-word; color: var(--output-fg); }
+.log-line .ts { color: var(--muted); }
+.log-line .lvl { color: var(--lvl-info); }
+.log-line.debug .lvl { color: var(--lvl-debug); }
+.log-line.warning .lvl { color: var(--warn); font-weight: 600; }
+.log-line.error .lvl { color: var(--err); font-weight: 600; }
+.log-line.server .msg { color: var(--server-fg); }
 .hide-debug .log-line.debug { display: none; }
 
 .result-box { margin: 8px 10px; border: 1px solid var(--border); border-radius: 3px; }

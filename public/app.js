@@ -466,12 +466,16 @@
 
             var log = el("div", "log");
             (res.logs || []).forEach(function (l) {
-                var line = el("div", "log-line " + l.level);
+                var msg = String(l.msg);
+                var server = msg.indexOf("[Server] ") === 0;
+                var line = el("div", "log-line " + l.level + (server ? " server" : ""));
                 var ts = el("span", "ts", vroTimestamp((r.started || Date.now()) + (l.t || 0)));
                 ts.title = "+" + ((l.t || 0) / 1000).toFixed(3) + " s into the run";
                 line.appendChild(ts);
+                line.appendChild(document.createTextNode(" "));
                 line.appendChild(el("span", "lvl", LEVEL[l.level] || l.level));
-                line.appendChild(el("span", "msg", l.msg));
+                line.appendChild(document.createTextNode(" "));
+                line.appendChild(el("span", "msg", server ? msg.substring(9) : msg));
                 log.appendChild(line);
             });
             if (res.logsTruncated) log.appendChild(el("div", "log-line warning", "… log truncated after 5000 lines"));
@@ -499,6 +503,7 @@
                     var line = el("div", "log-line warning");
                     line.appendChild(el("span", "ts", ""));
                     line.appendChild(el("span", "lvl", "NOTE"));
+                    line.appendChild(document.createTextNode(" "));
                     line.appendChild(el("span", "msg", n));
                     log.appendChild(line);
                 });

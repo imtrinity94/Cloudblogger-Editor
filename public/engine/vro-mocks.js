@@ -1304,10 +1304,16 @@
 
     // ---------------------------------------------------------------- Server
 
+    function serverEvent(m, d) {
+        return "[Server] " + str(m) + (d === undefined || d === null || d === "" ? "" : " (" + str(d) + ")");
+    }
+
     define("Server", {
-        log: function (m) { host.log("info", "[Server] " + str(m)); },
-        warn: function (m) { host.log("warning", "[Server] " + str(m)); },
-        error: function (m) { host.log("error", "[Server] " + str(m)); },
+        // Server events go to the server's event log; the run log shows them too, with the
+        // optional second argument in brackets. The "[Server] " prefix lets the UI colour them.
+        log: function (m, d) { host.log("info", serverEvent(m, d)); },
+        warn: function (m, d) { host.log("warning", serverEvent(m, d)); },
+        error: function (m, d) { host.log("error", serverEvent(m, d)); },
         getConfigurationElementCategoryWithPath: function (p) { return configCategory(p, false); },
         createConfigurationElement: function (path, name) {
             var cat = configCategory(path, true);

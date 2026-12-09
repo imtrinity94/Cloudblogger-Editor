@@ -2,6 +2,12 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 2.6.1 — 2026-12-09
+
+### Changed
+- **Log colours match Orchestrator's run log:** dark `#0f171c` background in both themes, grey timestamps, `INFO` blue, `DEBUG` teal, `WARNING` yellow and `ERROR` red (both bold), `System.*` messages light blue and `Server.*` events purple. Columns are separated by single spaces, so copied lines read like the server's.
+- `Server.log`, `Server.warn` and `Server.error` show their second argument in brackets after the message, as the run log does.
+
 ## 2.6.0 — 2026-12-09
 
 ### Added
