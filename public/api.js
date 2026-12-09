@@ -53,7 +53,7 @@
         return fetchJson("catalog/catalog.json").then(function (ix) {
             index = ix;
             base = "catalog/" + ix.dir + "/";
-            stubs().then(function (t) { stubMap = window.VroRequest.parseCatalog(t); });
+            // The class list (1.4 MB) loads after the engine is ready: see prepare().
             return ix;
         });
     }
@@ -78,6 +78,17 @@
     function stubs() {
         if (!stubsText) stubsText = fetchText(base + "stubs.txt");
         return stubsText;
+    }
+
+    // Loaded after the engine is ready, so it does not compete with the Java runtime's start.
+    var stubsP = null;
+    function prepare() {
+        if (!index) return Promise.resolve();
+        if (!stubsP) {
+            stubsP = stubs().then(function (t) { stubMap = window.VroRequest.parseCatalog(t); })
+                .catch(function (e) { stubsP = null; console.warn("API class list not loaded:", e); });
+        }
+        return stubsP;
     }
 
     // Class data for the engine: sent per engine, only classes it has not had yet.
@@ -110,7 +121,9 @@
         return dtsLoaded[pluginId];
     }
 
+    var typesOn = false;
     function loadDtsFor(text) {
+        if (!typesOn || !monacoRef) return;
         var need = {};
         referencedClasses([text]).forEach(function (c) {
             var p = pluginOf(c);
@@ -119,11 +132,18 @@
         Object.keys(need).forEach(loadDts);
     }
 
+    // Code-completion types (about 4 MB with vCenter) load after the engine is ready.
+    function startTypes() {
+        typesOn = true;
+        if (!monacoRef || !index) return;
+        index.plugins.forEach(function (p) { if (p.eager) loadDts(p.id); });
+        loadDtsFor(editorRef.getValue());
+    }
+
     function attachMonaco(monaco, editor) {
         monacoRef = monaco;
         editorRef = editor;
-        index.plugins.forEach(function (p) { if (p.eager) loadDts(p.id); });
-        loadDtsFor(editor.getValue());
+        if (typesOn) startTypes();
 
         var t = null;
         editor.onDidChangeModelContent(function () {
@@ -488,6 +508,8 @@
             return load().then(function () { initExplorer(); });
         },
         attachMonaco: attachMonaco,
+        prepare: prepare,
+        startTypes: startTypes,
         referencedClasses: referencedClasses,
         catalogFor: catalogFor,
         isCatalogClass: function (n) { return !!(index && Object.prototype.hasOwnProperty.call(index.classes, n)); },

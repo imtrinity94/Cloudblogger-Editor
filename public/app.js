@@ -146,7 +146,7 @@
     }
 
     function refreshButtons() {
-        var ready = !!launcher && !running;
+        var ready = !!launcher && !!editor && !running;
         els.runBtn.disabled = !ready;
     }
 
@@ -589,7 +589,7 @@
     }
 
     function run(engines) {
-        if (!launcher || running) return;
+        if (!launcher || !editor || running) return;
         running = true;
         refreshButtons();
         showTab("output");
@@ -602,6 +602,9 @@
             chain = chain.then(function () {
                 // CheerpJ runs one Java call at a time: say why a run waits for a background start.
                 return ensureEngine(engine);
+            }).then(function () {
+                // The class list arrives just after Ready; a very quick first run waits for it.
+                return window.CbeApi.prepare();
             }).then(function () {
                 busy("Running on " + ENGINE_NAME[engine] + "…");
                 var started = Date.now();
@@ -981,7 +984,6 @@
                     gateTimer = setTimeout(syntaxGate, 400);
                 });
                 syntaxGate();
-                if (window.CbeApi.ready()) window.CbeApi.attachMonaco(monaco, editor);
                 editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, function () { run([state.version]); });
                 editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Equal, function () { setZoom(editorZoom + 1); });
                 editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Minus, function () { setZoom(editorZoom - 1); });
@@ -1042,10 +1044,13 @@
             .then(function () {
                 idle("ready", "Ready");
                 refreshButtons();
-                // Embedded runners (the guide demo) use 9.1 and load an older engine only when picked.
+                // Loaded only now so they don't slow the Java runtime's start (3.1.7).
                 loadVroGlobals();
-                if (link && link.run === "1") run([state.version]);
-                tellParent({ type: "cbe-ready" });
+                apiP.then(function () { window.CbeApi.prepare(); window.CbeApi.startTypes(); });
+                editorP.then(function () {
+                    if (link && link.run === "1") run([state.version]);
+                    tellParent({ type: "cbe-ready" });
+                });
             });
     }
 
@@ -1066,26 +1071,32 @@
         note.hidden = false;
     }
 
-    Promise.all([
+    // Start order matters: the Java runtime boots on the page's main thread, so it starts first and
+    // the big catalog files wait until it is ready. The code editor loads alongside it.
+    var apiP = window.CbeApi.load({ showApiTab: function () { showTab("api"); } }).catch(function (e) {
+        // The API catalog is optional: without it the editor still runs scripts.
+        console.warn("API catalog not loaded:", e);
+    });
+    var configP = Promise.all([
         fetchText("engine/vro-mocks.js"),
         fetchText("engine/profiles.json"),
         fetchText("engine/fixture.default.json"),
-        fetchText("engine/engines.json"),
-        // The API catalog is optional: without it the editor still runs scripts.
-        window.CbeApi.load({ showApiTab: function () { showTab("api"); } }).catch(function (e) {
-            console.warn("API catalog not loaded:", e);
-        })
+        fetchText("engine/engines.json")
     ]).then(function (texts) {
         engineDir = JSON.parse(texts[3]).dir;
         mocksSource = texts[0];
         profiles = JSON.parse(texts[1]);
         paintJava();
         defaultFixtureText = texts[2].replace(/\s+$/, "") + "\n";
-        return initMonaco();
-    }).then(function () {
+    });
+    var editorP = configP.then(function () { return initMonaco(); }).then(function () {
         initFixtureEditor();
-        return initEngine();
-    }).catch(function (e) {
+        refreshButtons();
+    });
+    Promise.all([apiP, editorP]).then(function () {
+        if (window.CbeApi.ready()) window.CbeApi.attachMonaco(monaco, editor);
+    });
+    Promise.all([configP.then(function () { return initEngine(); }), editorP]).catch(function (e) {
         console.error(e);
         idle("error", e.message || String(e));
     });
