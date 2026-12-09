@@ -2,6 +2,30 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 2.8.0 — 2026-12-09
+
+### Changed
+- **The 9.1 profile copies a real Orchestrator 9.1.2 engine** (build 25907470), read from inside the appliance instead of inferred:
+  - interpreter stack depth 1500 (was 2000) and a cancel check every 10,000 instructions (was 5,000);
+  - every Rhino feature pinned to the server's value: 3, 5, 6, 14, 16 and 20 on, all others off.
+- `File`, `FileReader` and `FileWriter` on 9.1 follow the server's `js-io-rights.conf`. Examples:
+  - `/var/run/vco` is read/write; `/etc/vco`, `/usr/lib/vco` and `/var/log/vco` are read-only; the security folders are hidden; everything else is denied.
+  - The temp directory stays writable, as measured on 9.1.1.
+
+### Added
+- **Java access switch** (9.1), for `allow-native-object`:
+  - Off is the server default: `java`, `Packages` and `JavaImporter` are removed, and only `java.util.*` loads.
+  - On keeps the Java globals and lets Java classes load.
+  - The two samples that use Java classes switch it on.
+  - Embedding pages can pass `java: true|false`; links can add `&java=1`.
+- On 9.1, wrapped Java objects hide `getClass()`, and `java.util.Properties` (e.g. `System.getProperties()`) becomes an empty object.
+- **SafeJSON fallback** on 9.1: `JSON.stringify` no longer throws on circular references (`"[Circular Reference]"`) or Java objects, and keeps `JSON.__original`. It is written from the observed behaviour; no Broadcom code is included.
+- **Plug-in globals on 9.1:** every global name a 9.1.2 server exposes (6,419 names, names only) exists in scripts. Names the API catalog has no data for are empty classes.
+- **Syntax gate:**
+  - `class`, spread in a function call and `async` are marked as errors with the server's own message, because every version rejects them.
+  - Other ES6+ syntax is a warning on 8.x and a quiet note on 9.x.
+- Sample "9.1.2 engine rules".
+
 ## 2.7.1 — 2026-12-09
 
 ### Fixed

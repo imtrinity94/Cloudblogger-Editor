@@ -68,6 +68,9 @@
                         <option value="8x">8.x · Rhino 1.7R4</option>
                     </select>
                 </span>
+                <label class="cbe-field cbe-check" id="javaField" title="com.vmware.scripting.javascript.allow-native-object. Off (server default): java, Packages and JavaImporter are removed and only java.util.* classes load. On: the Java globals stay and Java classes load, as on a server where the property is true.">
+                    <input type="checkbox" id="javaToggle"> Java access
+                </label>
             </div>
 
             <div class="splitter" id="splitter" title="Drag to resize"></div>
@@ -131,9 +134,13 @@
                             <li>Class shutter: only <code>java.util.*</code> is reachable from scripts, the vRO default.</li>
                             <li>Scripts run like an action: wrapped in a function, so <code>return</code> gives the return value and inputs are parameters.</li>
                             <li>9.0 enables Java Map property access (<code>map.key</code>) and a <code>console</code> object; 8.x has neither.</li>
-                            <li>9.1 copies a real 9.1.1 server: <code>java.util.ArrayList</code> becomes a JavaScript array, <code>java.util.HashMap</code> becomes <code>Properties</code>,
-                                there is no <code>console</code>, <code>Command.execute</code> is disabled and file reads outside the allowed folders are denied.
-                                All 58 language probes give the same result as the server.</li>
+                            <li>9.1 copies the engine of a real 9.1.2 server (read from inside the appliance): language version 200, interpreted, stack depth 1500,
+                                a cancel check every 10,000 instructions and the server's own Rhino feature switches (so no <code>Intl</code>).
+                                <em>Java access</em> mirrors <code>allow-native-object</code>: off (the server default) removes <code>java</code>, <code>Packages</code> and
+                                <code>JavaImporter</code>; on keeps them. Java lists and maps become JavaScript arrays and <code>Properties</code>, <code>getClass()</code> is hidden,
+                                <code>JSON.stringify</code> survives circular references like the server's SafeJSON, and <code>File</code>, <code>FileReader</code> and
+                                <code>FileWriter</code> follow the server's <code>js-io-rights.conf</code>. There is no <code>console</code> and <code>Command.execute</code> is disabled.
+                                The editor marks <code>class</code>, spread in a call and <code>async</code>, which every version rejects, and notes ES6+ that 8.x would reject.</li>
                             <li>Error messages and line numbers come straight from Rhino, labelled like Orchestrator does.</li>
                         </ul>
                         <p><strong>API catalog:</strong> every class, attribute and method of the core API and 12 plug-ins (vCenter, vAPI, REST, SQL, SSH, PowerShell,

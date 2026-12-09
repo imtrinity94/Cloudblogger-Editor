@@ -48,15 +48,24 @@ public final class Runner {
         final int languageVersion;
         final long deadline;
         final java.util.Set<Integer> enabled;
+        final java.util.Set<Integer> disabled;
+        final int observerThreshold;
+        final int maxStackDepth;
 
-        Factory(int languageVersion, long deadline, java.util.Set<Integer> enabled) {
+        Factory(int languageVersion, long deadline, java.util.Set<Integer> enabled, java.util.Set<Integer> disabled,
+                int observerThreshold, int maxStackDepth) {
             this.languageVersion = languageVersion;
             this.deadline = deadline;
             this.enabled = enabled;
+            this.disabled = disabled;
+            this.observerThreshold = observerThreshold;
+            this.maxStackDepth = maxStackDepth;
         }
 
         @Override
         protected boolean hasFeature(Context cx, int featureIndex) {
+            // A profile can pin every feature (9.1 copies the server's Context.hasFeature table).
+            if (disabled.contains(Integer.valueOf(featureIndex))) return false;
             if (featureIndex == Context.FEATURE_E4X) return true;
             // Profile-specific Rhino features by index (e.g. 21 = FEATURE_ENABLE_JAVA_MAP_ACCESS
             // in 1.7.14+). Indices unknown to an engine are simply never asked for.
@@ -69,8 +78,9 @@ public final class Runner {
             super.onContextCreated(cx);
             cx.setLanguageVersion(languageVersion);
             cx.setOptimizationLevel(-1); // interpreted: needed for the instruction observer
-            cx.setInstructionObserverThreshold(5000);
-            cx.setMaximumInterpreterStackDepth(2000);
+            cx.setInstructionObserverThreshold(observerThreshold);
+            cx.setMaximumInterpreterStackDepth(maxStackDepth);
+            cx.setGeneratingDebug(true);
         }
 
         @Override
@@ -81,15 +91,22 @@ public final class Runner {
         }
     }
 
-    /** vRO default: only java.util.* is visible to scripts. */
+    /**
+     * vRO default: only java.util.* is visible to scripts (PatternClassShutter.list).
+     * With allow-native-object = true a 9.1.2 server loads java.lang.System, java.io.File,
+     * java.net.URL and the like, so "native" mode lets every class through.
+     */
     static final class VroShutter implements ClassShutter {
         final String[] extraPrefixes;
+        final boolean allowAll;
 
-        VroShutter(String[] extraPrefixes) {
+        VroShutter(String[] extraPrefixes, boolean allowAll) {
             this.extraPrefixes = extraPrefixes;
+            this.allowAll = allowAll;
         }
 
         public boolean visibleToScripts(String name) {
+            if (allowAll) return true;
             if (name.startsWith("java.util.")) return true;
             for (int i = 0; i < extraPrefixes.length; i++) {
                 String p = extraPrefixes[i];
@@ -110,9 +127,20 @@ public final class Runner {
      * `new java.util.HashMap()` is an Orchestrator Properties object.
      * Enabled per profile with the "wrapJavaCollections" flag.
      */
-    static final class VroWrapFactory extends WrapFactory {
+    static class VroWrapFactory extends WrapFactory {
+        final boolean collections;
+        final boolean restricted;
+
+        VroWrapFactory(boolean collections, boolean restricted) {
+            this.collections = collections;
+            this.restricted = restricted;
+        }
+
         Object convert(Context cx, Scriptable scope, Object obj) {
+            if (!collections) return null;
             Scriptable top = ScriptableObject.getTopLevelScope(scope);
+            // 9.1.2: java.lang.System.getProperties() comes back as an empty JavaScript object.
+            if (obj instanceof java.util.Properties) return cx.newObject(top);
             if (obj instanceof java.util.List) {
                 java.util.List<?> list = (java.util.List<?>) obj;
                 Object[] items = new Object[list.size()];
@@ -143,6 +171,67 @@ public final class Runner {
             Object c = convert(cx, scope, obj);
             return c instanceof Scriptable ? (Scriptable) c : super.wrapNewObject(cx, scope, obj);
         }
+
+        @Override
+        public Scriptable wrapAsJavaObject(Context cx, Scriptable scope, Object javaObject, Class<?> staticType) {
+            return restrict(super.wrapAsJavaObject(cx, scope, javaObject, staticType));
+        }
+
+        Scriptable restrict(Scriptable w) {
+            return restricted && w instanceof org.mozilla.javascript.Wrapper && !(w instanceof RestrictedJavaObject)
+                    ? new RestrictedJavaObject(w) : w;
+        }
+
+        /** Rhino 1.9 needs its TypeInfo overrides (VroWrapFactory19, only in runner-91x.jar). */
+        static VroWrapFactory create(boolean collections, boolean restricted) {
+            try {
+                Class<?> c = Class.forName("vroconsole.VroWrapFactory19");
+                java.lang.reflect.Constructor<?> k = c.getDeclaredConstructor(boolean.class, boolean.class);
+                k.setAccessible(true);
+                return (VroWrapFactory) k.newInstance(Boolean.valueOf(collections), Boolean.valueOf(restricted));
+            } catch (Exception e) {
+                return new VroWrapFactory(collections, restricted);
+            }
+        }
+    }
+
+    /**
+     * Like vRO's RestrictedNativeJavaObject: getClass() is not reachable on wrapped objects.
+     * A delegate (not a NativeJavaObject subclass) so one source builds against Rhino 1.7R4,
+     * 1.7.15 and 1.9.1, whose NativeJavaObject constructors differ. Rhino finds the Java
+     * object for method calls through the Wrapper interface.
+     */
+    static final class RestrictedJavaObject implements Scriptable, org.mozilla.javascript.Wrapper {
+        final Scriptable inner;
+
+        RestrictedJavaObject(Scriptable inner) {
+            this.inner = inner;
+        }
+
+        public Object unwrap() { return ((org.mozilla.javascript.Wrapper) inner).unwrap(); }
+        public String getClassName() { return inner.getClassName(); }
+        public Object get(String name, Scriptable start) {
+            return "getClass".equals(name) ? Scriptable.NOT_FOUND : inner.get(name, inner);
+        }
+        public Object get(int index, Scriptable start) { return inner.get(index, inner); }
+        public boolean has(String name, Scriptable start) { return !"getClass".equals(name) && inner.has(name, inner); }
+        public boolean has(int index, Scriptable start) { return inner.has(index, inner); }
+        public void put(String name, Scriptable start, Object value) { inner.put(name, inner, value); }
+        public void put(int index, Scriptable start, Object value) { inner.put(index, inner, value); }
+        public void delete(String name) { inner.delete(name); }
+        public void delete(int index) { inner.delete(index); }
+        public Scriptable getPrototype() { return inner.getPrototype(); }
+        public void setPrototype(Scriptable prototype) { inner.setPrototype(prototype); }
+        public Scriptable getParentScope() { return inner.getParentScope(); }
+        public void setParentScope(Scriptable parent) { inner.setParentScope(parent); }
+        public Object[] getIds() {
+            Object[] ids = inner.getIds();
+            java.util.List<Object> out = new java.util.ArrayList<Object>();
+            for (int i = 0; i < ids.length; i++) if (!"getClass".equals(ids[i])) out.add(ids[i]);
+            return out.toArray();
+        }
+        public Object getDefaultValue(Class<?> hint) { return inner.getDefaultValue(hint); }
+        public boolean hasInstance(Scriptable instance) { return inner.hasInstance(instance); }
     }
 
     // ------------------------------------------------------------- host glue
@@ -194,6 +283,15 @@ public final class Runner {
 
     static synchronized String typeInfo(String name) {
         return catalog.get(name);
+    }
+
+    static java.util.Set<Integer> intSet(Json.Arr arr) {
+        java.util.Set<Integer> set = new java.util.HashSet<Integer>();
+        for (int i = 0; i < arr.size(); i++) {
+            Object f = arr.list.get(i);
+            if (f instanceof Number) set.add(Integer.valueOf(((Number) f).intValue()));
+        }
+        return set;
     }
 
     static ScriptableObject installHost(Context cx, Scriptable global, final LogSink sink, final long deadline,
@@ -305,14 +403,19 @@ public final class Runner {
         String catalogLines = req.str("catalogLines", "");
         if (catalogLines.length() > 0) addCatalogLines(catalogLines);
         String[] stubGlobals = req.strArray("stubGlobals");
-        boolean wrapCollections = false;
-        for (int i = 0; i < flags.length; i++) if ("wrapJavaCollections".equals(flags[i])) wrapCollections = true;
-        java.util.Set<Integer> enabled = new java.util.HashSet<Integer>();
-        Json.Arr feats = req.arr("enableFeatures");
-        for (int i = 0; i < feats.size(); i++) {
-            Object f = feats.list.get(i);
-            if (f instanceof Number) enabled.add(Integer.valueOf(((Number) f).intValue()));
+        boolean wrapCollections = false, restrictedObjects = false;
+        for (int i = 0; i < flags.length; i++) {
+            if ("wrapJavaCollections".equals(flags[i])) wrapCollections = true;
+            if ("restrictedJavaObjects".equals(flags[i])) restrictedObjects = true;
         }
+        java.util.Set<Integer> enabled = intSet(req.arr("enableFeatures"));
+        java.util.Set<Integer> disabled = intSet(req.arr("disableFeatures"));
+        int observerThreshold = (int) req.num("observerThreshold", 5000);
+        int maxStackDepth = (int) req.num("maxStackDepth", 2000);
+        // "none": allow-native-object = false (java, Packages and JavaImporter removed);
+        // "native": the Java globals stay and every class loads. Default keeps the older
+        // behaviour: Java globals present, java.util.* only.
+        String javaAccess = req.str("javaAccess", "");
 
         final boolean trace = "true".equals(req.str("trace", "false"));
         final long tStart = System.currentTimeMillis();
@@ -320,14 +423,14 @@ public final class Runner {
         trace("request parsed (" + requestJson.length() + " chars)");
         final long deadline = System.currentTimeMillis() + timeoutMs;
         final LogSink sink = new LogSink();
-        Factory factory = new Factory(langVersion, deadline, enabled);
+        Factory factory = new Factory(langVersion, deadline, enabled, disabled, observerThreshold, maxStackDepth);
         Context cx = factory.enterContext();
         final boolean[] compiling = { false };
         long t0 = System.currentTimeMillis();
         StringBuilder out = new StringBuilder(256);
         try {
-            cx.setClassShutter(new VroShutter(shutterExtra));
-            if (wrapCollections) cx.setWrapFactory(new VroWrapFactory());
+            cx.setClassShutter(new VroShutter(shutterExtra, "native".equals(javaAccess)));
+            if (wrapCollections || restrictedObjects) cx.setWrapFactory(VroWrapFactory.create(wrapCollections, restrictedObjects));
             // Java strings/numbers/booleans returned from java.util calls (map.get(...))
             // come back as JavaScript primitives, as they do in Orchestrator.
             cx.getWrapFactory().setJavaPrimitiveWrap(false);
@@ -336,6 +439,11 @@ public final class Runner {
 
             for (int i = 0; i < removeGlobals.length; i++) {
                 global.delete(removeGlobals[i]);
+            }
+            if ("none".equals(javaAccess)) {
+                global.delete("java");
+                global.delete("Packages");
+                global.delete("JavaImporter");
             }
 
             // Mocks (System, Server, VcPlugin...) are plain JavaScript loaded into the root scope.

@@ -38,7 +38,7 @@ function job(engine, code, extra) {
     const catalogLines = catalogLinesFor(stubGlobals, catalogMap);
     return {
         engine,
-        request: buildRequest(Object.assign({ code, mocks, fixture, profile: profiles[engine], timeoutMs: 5000, catalogLines, stubGlobals }, extra || {}))
+        request: buildRequest(Object.assign({ code, mocks, fixture, profile: profiles[engine], timeoutMs: 5000, catalogLines, stubGlobals, javaAccess: "native" }, extra || {}))
     };
 }
 
@@ -66,8 +66,9 @@ test("scriptable task mode still rejects return (engine)", both, "var out = 5;\n
 test("scriptable task outputs", both, "var out = n * 2;", r => r.ok && r.outputs.out === "42" ? null : JSON.stringify(r),
     { mode: "task", inputs: [{ name: "n", value: "21" }], outputs: ["out"] });
 test("class shutter allows java.util", both, "var m = new java.util.HashMap(); m.put('k','v'); return m.get('k');", ok("v"));
-test("class shutter blocks java.io", both, "return new java.io.File('/etc/passwd');", err(/is not a function|prohibited/));
-test("class shutter blocks java.lang.System", both, "return java.lang.System.getProperty('user.home');", err(/./));
+test("class shutter blocks java.io", ["8x", "9x"], "return new java.io.File('/etc/passwd');", err(/is not a function|prohibited/));
+test("class shutter blocks java.lang.System", ["8x", "9x"], "return java.lang.System.getProperty('user.home');", err(/./));
+test("9.1 without Java access: java.io unreachable", ["91x"], "return new java.io.File('/etc/passwd');", err(/ReferenceError: "java" is not defined/), { javaAccess: "none" });
 test("host internals hidden", both, "return typeof __vroHost + ',' + typeof __vroFixture;", ok("undefined,undefined"));
 test("runaway loop times out", ["9x"], "while (true) {}", err(/Timeout/), { timeoutMs: 1000 });
 test("for each (JS 1.7) works", both, "var s=0; for each (var v in [1,2,3]) s+=v; return s;", ok("6"));
@@ -187,6 +188,37 @@ test("9.1.1: HashMap is a Properties object", ["91x"], "var m = new java.util.Ha
 test("9.0: HashMap stays a Java map", ["9x"], "var m = new java.util.HashMap(); return typeof m.put + ' ' + Array.isArray(new java.util.ArrayList());", ok("function false"));
 test("9.1.1: reading outside allowed folders is denied", ["91x"], "var r = new FileReader('/tmp/does-not-exist-cbe'); r.open();",
     err(/^InternalError: Permission denied on file '\/tmp\/does-not-exist-cbe' , read not allowed$/));
+// ---- Orchestrator 9.1.2 engine map (inside-vro-appliance ENGINE-MAP.md, section 9)
+const none = { javaAccess: "none" };
+test("9.1.2: allow-native-object false removes java, Packages and JavaImporter", ["91x"],
+    "return [typeof java, typeof Packages, typeof JavaImporter].join();", ok("undefined,undefined,undefined"), none);
+test("9.1.2: allow-native-object true keeps the Java globals and loads java.lang", ["91x"],
+    "return [typeof java, typeof Packages, typeof JavaImporter, String(java.lang.System.getProperty('no.such.prop'))].join();", ok("object,object,function,null"));
+test("9.1.2: getClass() is hidden on wrapped Java objects", ["91x"],
+    "var sb = new java.lang.StringBuilder('a'); return typeof sb.getClass + ' ' + typeof sb.append;", ok("undefined function"));
+test("9.1.2: System.getProperties() is an empty object", ["91x"],
+    "var p = java.lang.System.getProperties(); return typeof p + ' ' + Object.keys(p).length;", ok("object 0"));
+test("9.1.2: Intl is undefined (INTL_402 off)", ["91x"], "return typeof Intl;", ok("undefined"));
+test("9.1.2: reserved words as property names (feature 3)", ["91x"], "var o = { class: 1, new: 2 }; return o.class + o.new;", ok("3"));
+test("9.1.2: __proto__ works (feature 5)", ["91x"], "var a = {x: 1}; var b = {}; b.__proto__ = a; return b.x;", ok("1"));
+test("9.1.2: stack depth limit 1500", ["91x"], "function f(n) { return n === 0 ? 0 : 1 + f(n - 1); } return f(1400);", ok("1400"));
+test("9.1.2: deeper recursion stops", ["91x"], "function f(n) { return n === 0 ? 0 : 1 + f(n - 1); } return f(1700);", err(/stack/i));
+test("9.1.2: class is a hard syntax failure", ["91x"], "class K {} return 1;", err(/^SyntaxError: identifier is a reserved word: class/));
+test("9.1.2: spread in a call is a hard syntax failure", ["91x"], "return Math.max(...[1, 2]);", err(/^SyntaxError: syntax error/));
+test("9.1.2: async is a hard syntax failure", ["91x"], "async function f() {} return 1;", err(/^SyntaxError: missing ; before statement/));
+test("9.1.2: array and object spread work", ["91x"], "var a = [...[1, 2]]; var o = {...{x: 3}}; return a.length + o.x;", ok("5"));
+test("9.1.2: SafeJSON turns a cycle into [Circular Reference]", ["91x"],
+    "var o = {a: 1}; o.self = o; return JSON.stringify(o);", ok('{"a":1,"self":"[Circular Reference]"}'));
+test("9.1.2: SafeJSON keeps the originals on JSON.__original", ["91x"], "return typeof JSON.__original.stringify;", ok("function"));
+test("9.1.2: SafeJSON leaves normal values to the native call", ["91x"], "return JSON.stringify({a: [1, 'x']});", ok('{"a":[1,"x"]}'));
+test("8.x: a cycle still throws in JSON.stringify", ["8x"], "var o = {}; o.o = o; return JSON.stringify(o);", err(/cyclic|circular/i));
+test("9.1.2: js-io-rights allows reading /usr/lib/vco", ["91x"], "return new File('/usr/lib/vco/x.txt').canRead() + ' ' + new File('/usr/lib/vco/x.txt').canWrite();", ok("false false"));
+test("9.1.2: js-io-rights denies writing /etc/vco", ["91x"], "new File('/etc/vco/x.txt').write('a');", err(/Permission denied on file '\/etc\/vco\/x.txt' , write not allowed/));
+test("9.1.2: js-io-rights allows writing /var/run/vco", ["91x"], "var f = new File('/var/run/vco/t.txt'); f.write('a'); return f.exists;", ok("true"));
+test("9.1.2: js-io-rights hides the security folder", ["91x"], "new FileReader('/etc/vco/app-server/security/k').open();", err(/read not allowed/));
+test("9.1.2: names-only global from the server list", ["91x"], "return typeof AMQPBroker + ' ' + System.getObjectClassName(new AMQPBroker());", ok("function AMQPBroker"),
+    { catalogLines: "AMQPBroker\t-1\t\t\t", stubGlobals: ["AMQPBroker"] });
+
 test("9.1.1: Command.execute is disabled", ["91x"], "new Command('echo hi').execute(true);",
     err(/^InternalError: This method is disabled for security reasons\. 'Command' is deprecated/));
 test("8.x/9.0: Command is a no-op mock", ["8x", "9x"], "var c = new Command(['ls', '-l']); return c.execute(true) + '|' + c.command;", ok("0|ls -l"));
@@ -217,8 +249,8 @@ test("stub: REST plug-in classes the mocks lack", both, "var o = new RESTOperati
 
 global.window = global.window || {};
 require(path.join(PUB, "samples.js"));
-window.VRO_SAMPLES.forEach(g => g.items.filter(x => /^pl-/.test(x.id)).forEach(x => {
-    test("sample " + x.id + " runs", both, x.code, r => r.ok ? null : JSON.stringify(r.error), { inputs: x.inputs });
+window.VRO_SAMPLES.forEach(g => g.items.filter(x => /^pl-|^engine-912$/.test(x.id)).forEach(x => {
+    test("sample " + x.id + " runs", x.id === "engine-912" ? ["91x"] : both, x.code, r => r.ok ? null : JSON.stringify(r.error), { inputs: x.inputs });
 }));
 
 // ------------------------------------------------------------- feature matrix

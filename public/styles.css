@@ -513,3 +513,8 @@ body.cbe-embed .cbe-header .logo { width: 18px; height: 18px; }
 .cbe-result tr.failed td.val { color: var(--err); }
 .cbe-result tr.none td.val { color: var(--muted); }
 .cbe-result-note { margin: 8px 12px; color: var(--warn); font-size: 12px; }
+
+/* Java access switch (9.1 only) */
+.cbe-check { cursor: pointer; user-select: none; }
+.cbe-check[hidden] { display: none; }
+.cbe-check input { margin: 0; accent-color: var(--accent); }

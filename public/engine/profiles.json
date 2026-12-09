@@ -13,20 +13,61 @@
     "detail": "VCF Operations Orchestrator 9.0 - Rhino 1.7.15",
     "engine": "9x",
     "languageVersion": 200,
-    "enableFeatures": [21],
+    "enableFeatures": [
+      21
+    ],
     "enableFeaturesNote": "21 = Context.FEATURE_ENABLE_JAVA_MAP_ACCESS: java.util.Map entries readable as properties (map.key)",
-    "flags": ["console"],
+    "flags": [
+      "console"
+    ],
     "flagsNote": "console: per the cloudblogger 8.x vs 9.x post (not re-measured on a 9.0 server)",
     "removeGlobals": []
   },
   "91x": {
     "label": "Orchestrator 9.1",
-    "detail": "VCF Operations Orchestrator 9.1.1 - Rhino 1.9.1",
+    "detail": "VCF Operations Orchestrator 9.1.2 - Rhino 1.9.1",
     "engine": "91x",
     "languageVersion": 200,
-    "enableFeatures": [],
-    "flags": ["wrapJavaCollections", "commandDisabled", "fileAccessRules"],
-    "flagsNote": "Measured on Orchestrator 9.1.1 build 25643527: language version 200, interpreted, Map-access feature off, java.util.ArrayList -> JS Array, java.util.HashMap -> Properties, no console object, Command.execute disabled, file reads outside allowed folders denied",
+    "enableFeatures": [
+      3,
+      5,
+      6,
+      14,
+      16,
+      20
+    ],
+    "disableFeatures": [
+      1,
+      2,
+      4,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      15,
+      17,
+      18,
+      19,
+      21,
+      22
+    ],
+    "featuresNote": "Context.hasFeature as read on Orchestrator 9.1.2.0 build 25907470: on = 3 RESERVED_KEYWORD_AS_IDENTIFIER, 5 PARENT_PROTO_PROPERTIES, 6 E4X, 14 V8_EXTENSIONS, 16 ENUMERATE_IDS_FIRST, 20 ENABLE_XML_SECURE_PARSING; all others off (INTL_402 off, so no Intl)",
+    "observerThreshold": 10000,
+    "maxStackDepth": 1500,
+    "javaAccess": "none",
+    "javaAccessNote": "com.vmware.scripting.javascript.allow-native-object: 'none' = false (server default: java, Packages and JavaImporter removed, class shutter java.util.*); 'native' = true (Java globals kept, classes load)",
+    "flags": [
+      "wrapJavaCollections",
+      "restrictedJavaObjects",
+      "safeJson",
+      "commandDisabled",
+      "fileAccessRules",
+      "vroGlobals"
+    ],
+    "flagsNote": "Measured on Orchestrator 9.1.2: interpreted, stack depth 1500, observer every 10,000 instructions; DunesWrapFactory maps Java collections to JavaScript (List -> Array, Map -> Properties, java.util.Properties -> {}) and hides getClass(); SafeJSON fallback for JSON.stringify; js-io-rights.conf rules for File/FileReader/FileWriter; no console object; Command.execute disabled",
     "removeGlobals": []
   }
 }

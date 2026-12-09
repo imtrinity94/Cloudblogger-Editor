@@ -435,11 +435,74 @@
     });
     define("Properties", Properties);
 
+    // ------------------------------------------------------------- SafeJSON
+    //
+    // Orchestrator 9.1.2 wraps JSON.stringify: the native call runs first, and only when it
+    // throws (a circular reference) or returns undefined (a Java object) does a fallback
+    // rebuild the value: cycles become "[Circular Reference]", functions are dropped, Java
+    // objects become { __javaClass, __toString, ... }. The original functions stay on
+    // JSON.__original. Written from the observed behaviour.
+    if (flags.safeJson) (function () {
+        var nativeStringify = JSON.stringify, nativeParse = JSON.parse;
+        function isJava(v) {
+            try { if (typeof v.getClass === "function") return true; } catch (e) { /* hidden */ }
+            try { if (Object.prototype.toString.call(v).indexOf("[object Java") !== -1) return true; } catch (e2) { /* ignore */ }
+            try { if (typeof v.hashCode === "function" && typeof v.equals === "function") return true; } catch (e3) { /* ignore */ }
+            return false;
+        }
+        function asText(v) { try { return "" + v; } catch (e) { return "[object]"; } }
+        function javaToPlain(j) {
+            var out = {};
+            try { out.__javaClass = "" + j.getClass().getName(); } catch (e) { out.__javaClass = "Unknown"; }
+            try { out.__toString = "" + j.toString(); } catch (e2) { out.__toString = "[toString failed]"; }
+            if (/Exception|Error|Throwable/.test(out.__javaClass)) {
+                out.__type = "JavaException";
+                try { var msg = j.getMessage(); out.message = msg ? "" + msg : ""; } catch (e3) { out.message = ""; }
+            }
+            return out;
+        }
+        function plain(v, seen) {
+            if (v === null || v === undefined) return v;
+            if (isJava(v)) return javaToPlain(v);
+            var t = typeof v;
+            if (t === "string" || t === "number" || t === "boolean") return v;
+            if (t === "function") return undefined;
+            for (var i = 0; i < seen.length; i++) if (seen[i] === v) return "[Circular Reference]";
+            seen.push(v);
+            if (Array.isArray(v)) {
+                var a = [];
+                for (var k = 0; k < v.length; k++) a[k] = plain(v[k], seen);
+                return a;
+            }
+            if (t === "object") {
+                var o = {};
+                for (var key in v) if (Object.prototype.hasOwnProperty.call(v, key)) o[key] = plain(v[key], seen);
+                return o;
+            }
+            return v;
+        }
+        JSON.stringify = function (value, replacer, space) {
+            var result, failed = false;
+            try {
+                result = nativeStringify(value, replacer, space);
+                if (result === undefined) failed = true;
+            } catch (e) { failed = true; }
+            if (!failed) return result;
+            try {
+                return nativeStringify(plain(value, []), replacer, space);
+            } catch (e2) {
+                return nativeStringify({ __stringifyError: true, __errorMessage: "Could not stringify value",
+                    __valueType: typeof value, __valueString: asText(value) });
+            }
+        };
+        JSON.__original = { stringify: nativeStringify, parse: nativeParse };
+    })();
+
     // ------------------------------------------------- in-memory file system
     //
-    // Files live only for the run. With the fileAccessRules flag (9.1.1), reads and
-    // writes are allowed under /var/run/vco and the temp directory only, and other
-    // paths fail with the server's own message.
+    // Files live only for the run. With the fileAccessRules flag (9.1), the server's
+    // js-io-rights.conf rules decide reads and writes, and denied paths fail with the
+    // server's own message.
 
     var files = {};
     var dirs = {};
@@ -452,13 +515,42 @@
     }
     function parentOf(p) { var s = normPath(p); var i = s.lastIndexOf("/"); return i <= 0 ? "/" : s.substring(0, i); }
     function mkdirs(d) { d = normPath(d); while (d && !dirs[d]) { dirs[d] = true; d = parentOf(d); } }
-    function allowed(p) {
+    // js-io-rights.conf from Orchestrator 9.1.2 (/usr/lib/vco/app-server/conf). The longest
+    // matching path decides each right; a right the rule does not name falls through to the
+    // next shorter rule. "-" alone would hide the path.
+    var IO_RIGHTS = [
+        "-rwx /",
+        "+rwx /var/run/vco/",
+        "-rwx /etc/vco/app-server/security/",
+        "+rx /etc/vco/",
+        "+rx /usr/lib/vco/",
+        "+rx /var/log/vco/",
+        "-rwx /usr/lib/vco/app-server/conf/security/",
+        // Not in the file, but measured on 9.1.1: scripts write to the temp directory.
+        "+rwx " + TEMP_DIR + "/"
+    ].map(function (line) {
+        var m = /^([+-])(\w*)\s+(.+)$/.exec(line);
+        var path = normPath(m[3]);
+        return { allow: m[1] === "+", rights: m[2], path: path === "/" ? "/" : path + "/" };
+    }).sort(function (a, b) { return b.path.length - a.path.length; });
+
+    function allowed(p, right) {
         if (!flags.fileAccessRules) return true;
         var s = normPath(p);
-        return s === "/var/run/vco" || s.indexOf("/var/run/vco/") === 0 || s === TEMP_DIR || s.indexOf(TEMP_DIR + "/") === 0;
+        var probe = s === "/" ? "/" : s + "/";
+        right = right || "r";
+        for (var i = 0; i < IO_RIGHTS.length; i++) {
+            var r = IO_RIGHTS[i];
+            if (probe.indexOf(r.path) !== 0) continue;
+            if (r.rights === "") return false;
+            if (r.rights.indexOf(right) !== -1) return r.allow;
+        }
+        return false;
     }
     function checkAccess(p, mode) {
-        if (!allowed(p)) throw internalError("Permission denied on file '" + normPath(p) + "' , " + mode + " not allowed");
+        if (!allowed(p, mode === "write" ? "w" : "r")) {
+            throw internalError("Permission denied on file '" + normPath(p) + "' , " + mode + " not allowed");
+        }
     }
 
     // ------------------------------------------------------ ByteBuffer / Mime
@@ -570,8 +662,8 @@
         });
         return Object.keys(names).filter(function (n) { return !ext || n.slice(-ext.length) === ext; }).sort();
     };
-    File.prototype.canRead = function () { return this.exists && allowed(this._full); };
-    File.prototype.canWrite = function () { return allowed(this._full); };
+    File.prototype.canRead = function () { return this.exists && allowed(this._full, "r"); };
+    File.prototype.canWrite = function () { return allowed(this._full, "w"); };
     File.prototype.toString = function () { return this._full; };
     define("File", File);
 

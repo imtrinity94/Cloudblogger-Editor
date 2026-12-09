@@ -20,6 +20,11 @@
             timeoutMs: opts.timeoutMs || 10000,
             removeGlobals: profile.removeGlobals || [],
             enableFeatures: profile.enableFeatures || [],
+            disableFeatures: profile.disableFeatures || [],
+            observerThreshold: profile.observerThreshold || 5000,
+            maxStackDepth: profile.maxStackDepth || 2000,
+            // Profiles with a javaAccess setting can be switched by the user (allow-native-object).
+            javaAccess: profile.javaAccess ? (opts.javaAccess || profile.javaAccess) : "",
             flags: profile.flags || [],
             allowJava: opts.allowJava || [],
             inputs: opts.inputs || [],

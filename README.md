@@ -6,7 +6,7 @@
 |---|---|---|
 | Aria Automation Orchestrator 8.x | Mozilla Rhino **1.7R4** | JavaScript 1.7 |
 | VCF Operations Orchestrator 9.0 | Mozilla Rhino **1.7.15** | ES6 mode (+ Java Map access) |
-| VCF Operations Orchestrator 9.1 | Mozilla Rhino **1.9.1** | ES6 mode, profile measured on a real 9.1.1 server |
+| VCF Operations Orchestrator 9.1 | Mozilla Rhino **1.9.1** | ES6 mode, engine settings read from a real 9.1.2 server |
 
 Earlier versions of this project emulated vRO with the browser's own JavaScript engine and regex checks. That could never reproduce Rhino's behaviour (Java strings, `for each`, E4X, exactly which ES6+ syntax parses). Version 2 compiles the actual Rhino release tags (1.7.x to Java 8 bytecode, 1.9.1 to Java 11) and runs them in [CheerpJ](https://cheerpj.com), a WebAssembly JVM. The page is fully static, so it hosts on Vercel and nothing is sent to a server.
 
@@ -17,7 +17,15 @@ Earlier versions of this project emulated vRO with the browser's own JavaScript 
 - **Class shutter:** only `java.util.*` is reachable, which is the vRO default. `new java.io.File(...)` fails the way it does on a real server.
 - **Scripts run like an action.** They are wrapped in a function, so `return` gives the return value, and the Inputs tab supplies the parameters.
 - **Your own scripts.** "+ New script" starts a blank one and "Save current" keeps it under My scripts in your browser.
-- **Version-specific runtime.** 9.0 enables `FEATURE_ENABLE_JAVA_MAP_ACCESS` (`map.key`) and a `console` object; 8.x has neither. 9.1 copies what a 9.1.1 server does: `java.util.ArrayList` becomes a JavaScript array, `java.util.HashMap` becomes `Properties`, there is no `console`, `Command.execute` is disabled, and file reads outside `/var/run/vco` and the temp directory are denied with the server's message.
+- **Version-specific runtime.** 9.0 enables `FEATURE_ENABLE_JAVA_MAP_ACCESS` (`map.key`) and a `console` object; 8.x has neither. 9.1 copies the engine of a real 9.1.2 server (build 25907470), read from inside the appliance:
+  - language version 200, interpreted, debug info on, interpreter stack depth 1500, cancel check every 10,000 instructions;
+  - Rhino features exactly as the server reports them: 3, 5, 6, 14, 16 and 20 on, everything else off (so no `Intl`);
+  - **Java access** switch for `com.vmware.scripting.javascript.allow-native-object`: off (the server default) removes `java`, `Packages` and `JavaImporter` and only `java.util.*` loads; on keeps the Java globals and lets Java classes load, as on a server where the property is true;
+  - wrapped Java objects hide `getClass()`, Java lists become JavaScript arrays, maps become `Properties`, `java.util.Properties` becomes an empty object;
+  - a SafeJSON-style `JSON.stringify` fallback (circular references become `"[Circular Reference]"`, Java objects become `{ __javaClass, __toString }`), written from the observed behaviour;
+  - `File`, `FileReader` and `FileWriter` follow the server's `js-io-rights.conf` rules (plus the writable temp directory measured on 9.1.1), with the server's error message;
+  - no `console`, `Command.execute` disabled, and every plug-in type the server exposes exists as a global (names only where the API catalog has no data).
+- **Syntax gate in the editor.** `class`, spread in a function call and `async` are marked as errors (every Orchestrator version rejects them); other ES6+ syntax is a warning on 8.x and a note on 9.x.
 - **Errors and line numbers come straight from Rhino.** They're labelled the way Orchestrator labels an action: `(Dynamic Script Module name : myAction#3)`.
 - **Runaway loops are stopped** by Rhino's instruction observer after 15 s.
 - **Serialization rules are flagged.** Returning an XML object or a function gets a note, because Orchestrator can't pass those between workflow elements.
@@ -77,7 +85,7 @@ Import the repo. `vercel.json` sets `public/` as the output directory with no bu
 
 ```sh
 npm run build:engine   # needs git + JDK 11+; clones Rhino tags, compiles 1.7.x to Java 8 and 1.9.1 to Java 11
-npm test               # 317 tests on a desktop JVM (same jars as the browser), incl. real 9.1.1 outputs
+npm test               # 342 tests on a desktop JVM (same jars as the browser), incl. real 9.1.1 outputs
 npm run matrix         # regenerates docs/feature-matrix.md
 ```
 

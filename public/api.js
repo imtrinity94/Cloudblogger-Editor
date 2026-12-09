@@ -495,6 +495,7 @@
         attachMonaco: attachMonaco,
         referencedClasses: referencedClasses,
         catalogFor: catalogFor,
+        isCatalogClass: function (n) { return !!(index && Object.prototype.hasOwnProperty.call(index.classes, n)); },
         forgetSent: forgetSent,
         openClass: openClass,
         ready: function () { return !!index; }

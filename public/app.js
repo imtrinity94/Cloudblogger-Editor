@@ -74,6 +74,7 @@
         if (link.v && link.v !== "all" && ["8x", "9x", "91x"].indexOf(link.v) !== -1) state.version = link.v;
         if (link.v === "all") state.version = "91x";
         if (link.embed === "1") document.body.classList.add("cbe-embed");
+        if (link.java === "1") state.javaNative = true;
     }
 
     var els = {
@@ -202,6 +203,15 @@
         }
     });
     paintVersion();
+
+    // Java access (allow-native-object), a 9.1 server setting; the other versions keep their own rules.
+    var javaToggle = byId("javaToggle");
+    function paintJava() {
+        javaToggle.checked = !!state.javaNative;
+        byId("javaField").hidden = !(profiles && profiles[state.version] && profiles[state.version].javaAccess);
+    }
+    javaToggle.addEventListener("change", function () { state.javaNative = javaToggle.checked; save(); });
+    versionSel.addEventListener("change", function () { paintJava(); syntaxGate(); });
 
     // --------------------------------------------------------- inputs/outputs
 
@@ -353,6 +363,8 @@
 
     function applySample(s) {
         state.sample = s.id;
+        // Samples that use Java classes switch on Java access (allow-native-object) for 9.1.
+        if (s.java) { state.javaNative = true; paintJava(); }
         state.inputs = (s.inputs || []).map(function (x) { return { name: x.name, value: x.value }; });
         if (editor) editor.setValue(s.code);
         state.code = s.code;
@@ -375,14 +387,149 @@
         }
     }
 
+    // Names of the globals on a real 9.1.2 server (names only, engine-profiles/globals-9.1.2.txt).
+    var vroGlobals = null;
+    function loadVroGlobals() {
+        fetchText("engine/globals-9.1.2.txt").then(function (t) {
+            var set = {};
+            t.split(/\r?\n/).forEach(function (n) { n = n.trim(); if (n) set[n] = 1; });
+            vroGlobals = set;
+        }).catch(function (e) { console.warn("9.1 global names not loaded:", e); });
+    }
+    var JS_GLOBALS = ("JSON Math Array Object String Number Boolean Date RegExp Error TypeError RangeError SyntaxError Function " +
+        "Map Set WeakMap WeakSet Promise Symbol Proxy Reflect Intl BigInt XML XMLList Namespace QName java javax org com edu net " +
+        "Packages JavaImporter JavaAdapter getClass globalThis console").split(" ");
+    function namesOnly(texts, have) {
+        var seen = {}, out = [];
+        JS_GLOBALS.forEach(function (n) { seen[n] = 1; });
+        have.forEach(function (n) { seen[n] = 1; });
+        texts.forEach(function (t) {
+            var re = /[A-Za-z_$][\w$]*/g, m;
+            t = String(t || "");
+            while ((m = re.exec(t))) {
+                var id = m[0];
+                if (seen[id] || !vroGlobals[id] || window.CbeApi.isCatalogClass(id)) continue;
+                seen[id] = 1;
+                out.push(id);
+            }
+        });
+        return out;
+    }
+
+    // Syntax gate: marks syntax before a run. ES6+ is flagged as not ES5.1 (an error-level
+    // mark on 8.x, a note on 9.x, where Rhino 1.9.1 / 1.7.15 parse most of it), and the three
+    // forms every Orchestrator version rejects (class, spread in a call, async) are errors.
+    var GATE_ES6 = [
+        { re: /\blet\s+[A-Za-z_$\[{]/g, what: "let" },
+        { re: /\bconst\s+[A-Za-z_$\[{]/g, what: "const" },
+        { re: /=>/g, what: "Arrow function" },
+        { re: /\bfor\s*\([^;)]*\s+of\s/g, what: "for...of" },
+        { re: /\?\.(?!\d)/g, what: "Optional chaining (?.)" },
+        { re: /\?\?/g, what: "Nullish coalescing (??)" },
+        { re: /\*\*/g, what: "Exponentiation (**)" },
+        { re: /\bfunction\s*\*/g, what: "Generator (function*)" }
+    ];
+    var GATE_HARD = [
+        { re: /\bclass\s+[A-Za-z_$]/g, what: "class", msg: "SyntaxError: identifier is a reserved word: class" },
+        { re: /\basync\s+(function\b|\(|[A-Za-z_$][\w$]*\s*=>)/g, what: "async", msg: "SyntaxError: missing ; before statement" }
+    ];
+    // Blanks out comments, strings and regex-free text inside template literals, keeping offsets.
+    var templateStarts = [];
+    function maskCode(src) {
+        var out = src.split(""), i = 0, n = src.length;
+        templateStarts = [];
+        function blank(a, b) { for (var k = a; k < b; k++) if (out[k] !== "\n") out[k] = " "; }
+        while (i < n) {
+            var c = src[i], d = src[i + 1];
+            if (c === "/" && d === "/") { var e = src.indexOf("\n", i); e = e < 0 ? n : e; blank(i, e); i = e; continue; }
+            if (c === "/" && d === "*") { var e2 = src.indexOf("*/", i + 2); e2 = e2 < 0 ? n : e2 + 2; blank(i, e2); i = e2; continue; }
+            if (c === "'" || c === '"' || c === "`") {
+                if (c === "`") templateStarts.push(i);
+                var j = i + 1;
+                while (j < n && src[j] !== c) { if (src[j] === "\\") j++; j++; }
+                blank(i + 1, Math.min(j, n));
+                i = j + 1;
+                continue;
+            }
+            i++;
+        }
+        return out.join("");
+    }
+    // Spread in a call: "..." directly inside "(" that belongs to a call, not a parameter list.
+    function callSpreads(masked) {
+        var hits = [], stack = [];
+        for (var i = 0; i < masked.length; i++) {
+            var c = masked[i];
+            if (c === "(" || c === "[" || c === "{") {
+                var kind = c;
+                if (c === "(") {
+                    var before = masked.substring(Math.max(0, i - 60), i);
+                    var isCall = /[\w$\)\]]\s*$/.test(before) && !/\b(function(\s+[\w$]+)?|if|while|for|switch|catch|with|return|typeof)\s*$/.test(before);
+                    kind = isCall ? "call" : "(";
+                }
+                stack.push(kind);
+            } else if (c === ")" || c === "]" || c === "}") {
+                stack.pop();
+            } else if (c === "." && masked.substr(i, 3) === "..." && stack[stack.length - 1] === "call") {
+                var prev = masked.substring(0, i).replace(/\s+$/, "");
+                if (/[(,]$/.test(prev)) hits.push(i);
+                i += 2;
+            }
+        }
+        return hits;
+    }
+    var gateTimer = null;
+    function syntaxGate() {
+        if (!editor || !window.monaco) return;
+        var model = editor.getModel();
+        var src = model.getValue();
+        var masked = maskCode(src);
+        var marks = [];
+        var on8 = state.version === "8x";
+        function mark(index, length, severity, message) {
+            var a = model.getPositionAt(index), b = model.getPositionAt(index + length);
+            marks.push({ startLineNumber: a.lineNumber, startColumn: a.column, endLineNumber: b.lineNumber, endColumn: b.column,
+                severity: severity, message: message, source: "Orchestrator syntax" });
+        }
+        GATE_HARD.forEach(function (g) {
+            var m; g.re.lastIndex = 0;
+            while ((m = g.re.exec(masked))) mark(m.index, g.what.length, monaco.MarkerSeverity.Error, g.what + " fails on every Orchestrator version: " + g.msg);
+        });
+        callSpreads(masked).forEach(function (i) {
+            mark(i, 3, monaco.MarkerSeverity.Error, "Spread in a function call fails on every Orchestrator version: SyntaxError: syntax error (array and object spread work on 9.1)");
+        });
+        function es6(index, len, what) {
+            if (on8) mark(index, len, monaco.MarkerSeverity.Warning, what + " is ES6+: Rhino 1.7R4 on Orchestrator 8.x may reject it. Plain ES5.1 runs everywhere.");
+            else mark(index, len, monaco.MarkerSeverity.Info, what + " is ES6+: runs on " + ENGINE_SHORT[state.version] + ", not on 8.x. Plain ES5.1 keeps packages portable.");
+        }
+        GATE_ES6.forEach(function (g) {
+            var m; g.re.lastIndex = 0;
+            while ((m = g.re.exec(masked))) es6(m.index, Math.max(1, m[0].replace(/\s+$/, "").length), g.what);
+        });
+        templateStarts.forEach(function (i) { es6(i, 1, "Template literal"); });
+        monaco.editor.setModelMarkers(model, "cbe-syntax", marks);
+    }
+
     function buildRequest(engine) {
         var code = editor.getValue();
         var inputs = state.inputs.filter(function (i) { return i.name; });
-        var stubGlobals = window.CbeApi.referencedClasses([code].concat(inputs.map(function (i) { return i.value; })));
+        var texts = [code].concat(inputs.map(function (i) { return i.value; }));
+        var stubGlobals = window.CbeApi.referencedClasses(texts);
+        var lines = window.CbeApi.catalogFor(engine, stubGlobals);
+        // 9.1: every plug-in type is a global on the server. Names the catalog has no data for
+        // still exist as empty classes (typeof X === "function", new X() works).
+        if (vroGlobals && profiles[engine].flags.indexOf("vroGlobals") !== -1) {
+            var extra = namesOnly(texts, stubGlobals);
+            if (extra.length) {
+                stubGlobals = stubGlobals.concat(extra);
+                lines = (lines ? lines + "\n" : "") + extra.map(function (n) { return n + "\t-1\t\t\t"; }).join("\n");
+            }
+        }
         return window.VroRequest.buildRequest({
             code: code,
             stubGlobals: stubGlobals,
-            catalogLines: window.CbeApi.catalogFor(engine, stubGlobals),
+            catalogLines: lines,
+            javaAccess: state.javaNative ? "native" : "none",
             mocks: mocksSource,
             fixture: fixtureObject(),
             profile: profiles[engine],
@@ -466,6 +613,7 @@
         if (!link || link.embed !== "1" || e.source !== window.parent) return;
         var d = e.data || {};
         if (d.type !== "cbe-run" || typeof d.code !== "string") return;
+        if (typeof d.java === "boolean") { state.javaNative = d.java; paintJava(); }
         if (["8x", "9x", "91x"].indexOf(d.v) !== -1) { state.version = d.v; paintVersion(); }
         if (d.title) byId("linkNote").textContent = "Opened from a link: " + d.title;
         if (editor) editor.setValue(d.code);
@@ -777,7 +925,10 @@
                 editor.onDidChangeModelContent(function () {
                     state.code = editor.getValue();
                     save();
+                    clearTimeout(gateTimer);
+                    gateTimer = setTimeout(syntaxGate, 400);
                 });
+                syntaxGate();
                 if (window.CbeApi.ready()) window.CbeApi.attachMonaco(monaco, editor);
                 editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, function () { run([state.version]); });
                 editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter, function () { run(ENGINES); });
@@ -839,6 +990,7 @@
                 refreshButtons();
                 // Embedded runners (the guide demo) use 9.1 and load an older engine only when picked.
                 if (!(link && link.embed === "1")) loadOthersInBackground();
+                loadVroGlobals();
                 if (link && link.run === "1") run(link.v === "all" ? ENGINES : [state.version]);
                 tellParent({ type: "cbe-ready" });
             });
@@ -874,6 +1026,7 @@
         engineDir = JSON.parse(texts[3]).dir;
         mocksSource = texts[0];
         profiles = JSON.parse(texts[1]);
+        paintJava();
         defaultFixtureText = texts[2].replace(/\s+$/, "") + "\n";
         return initMonaco();
     }).then(function () {

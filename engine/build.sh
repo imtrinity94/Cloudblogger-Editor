@@ -85,7 +85,10 @@ build_rhino19() { # <tag> <version>
 build_runner() { # <engineId> <rhinoVersion> [javaRelease]
   local id=$1 ver=$2 rel=${3:-8} cls="$WORK/classes-runner-$1"
   rm -rf "$cls" && mkdir -p "$cls"
-  javac -nowarn -encoding UTF-8 --release "$rel" -cp "$OUT/rhino-$ver.jar" -d "$cls" "$HERE"/java/vroconsole/*.java
+  local extra=()
+  # Rhino 1.9 wraps Java values through TypeInfo overloads; those overrides live apart.
+  case "$ver" in 1.9*) extra=("$HERE"/java19/vroconsole/*.java);; esac
+  javac -nowarn -encoding UTF-8 --release "$rel" -cp "$OUT/rhino-$ver.jar" -d "$cls" "$HERE"/java/vroconsole/*.java "${extra[@]}"
   rm -f "$OUT/runner-$id.jar"
   jar --create --file "$OUT/runner-$id.jar" "${JAR_DATE[@]}" -C "$cls" .
   echo "built runner-$id.jar"

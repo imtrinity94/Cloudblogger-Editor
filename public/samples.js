@@ -260,8 +260,14 @@ window.VRO_SAMPLES = [
             },
             {
                 id: "what-changed-91",
+                java: true,
                 title: "What changed in 9.1.1",
                 code: "// Behaviour measured on a real Orchestrator 9.1.1. Pick 9.1, then compare with 9.0.\nvar list = new java.util.ArrayList();\nSystem.log(\"ArrayList is a JS array: \" + Array.isArray(list) + \" (add() is \" + typeof list.add + \")\");\n\nvar map = new java.util.HashMap();\nSystem.log(\"HashMap class: \" + System.getObjectClassName(map));\n\ntry {\n    new Command(\"echo hi\").execute(true);\n    System.log(\"Command ran (mocked; nothing executes in the browser)\");\n} catch (e) {\n    System.warn(\"Command: \" + e.message);\n}\n\ntry {\n    var r = new FileReader(\"/etc/hosts\");\n    r.open();\n} catch (e) {\n    System.warn(\"FileReader: \" + e.message);\n}\n\nvar tmp = System.appendToPath(System.getTempDirectory(), \"report.txt\");\nvar f = new File(tmp);\nf.write(\"first\");\nf.write(\"second\");          // write() replaces the content\nvar reader = new FileReader(tmp);\nreader.open();\nSystem.log(\"File now holds: \" + reader.readAll());\nreader.close();\nreturn System.formatBinaryValue(4718592) + \", v\" + System.compareVersionNumber(\"9.1.1\", \"9.0.0\");\n"
+            },
+            {
+                id: "engine-912",
+                title: "9.1.2 engine rules",
+                code: "// Orchestrator 9.1.2 engine rules, as read from a real server. Pick 9.1.\n// Untick \"Java access\" first, then tick it and run again.\nSystem.log(\"java global: \" + typeof java + \" (allow-native-object \" + (typeof java === \"undefined\" ? \"false\" : \"true\") + \")\");\n\n// SafeJSON: a circular reference no longer throws.\nvar node = { name: \"web-01\" };\nnode.self = node;\nSystem.log(\"JSON.stringify: \" + JSON.stringify(node));\n\n// js-io-rights.conf decides what the File classes may touch.\nSystem.log(\"Can write /usr/lib/vco: \" + new File(\"/usr/lib/vco/x.txt\").canWrite() + \", can write /var/run/vco: \" + new File(\"/var/run/vco/x.txt\").canWrite());\ntry {\n    new File(\"/etc/vco/notes.txt\").write(\"x\");\n} catch (e) {\n    System.warn(\"File.write: \" + e.message);\n}\n\nSystem.log(\"Intl: \" + typeof Intl);\nvar o = { class: \"reserved words work as property names\" };\nreturn o.class;\n"
             },
             {
                 id: "modern-js",
@@ -270,6 +276,7 @@ window.VRO_SAMPLES = [
             },
             {
                 id: "java-util",
+                java: true,
                 title: "java.util and the class shutter",
                 code: "var map = new java.util.HashMap();\nmap.put(\"vm\", \"web-01\");\nSystem.log(\"get: \" + map.get(\"vm\"));\nSystem.log(\"property access: \" + map.vm);   // works on 9.x only\n\ntry {\n    var f = new java.io.File(\"/etc/hosts\");     // outside java.util.* -> blocked\n} catch (e) {\n    System.error(e);\n}\n"
             },
