@@ -85,7 +85,7 @@
         inputs: byId("inputs"),
         editorTitle: byId("editorTitle"),
         fixtureError: byId("fixtureError"),
-        debugToggle: byId("debugToggle")
+        severity: byId("logSeverity")
     };
 
     var editor = null, fixtureEditor = null;
@@ -198,8 +198,61 @@
         if (t) showTab(t.dataset.tab);
     });
 
-    els.debugToggle.addEventListener("change", function () {
-        els.output.classList.toggle("hide-debug", !els.debugToggle.checked);
+    // Log filters, like Orchestrator's Logs tab: minimum severity, Server / System sources, search.
+    var LEVEL_RANK = { debug: 0, info: 1, warning: 2, error: 3 };
+    var logFilter = { min: "debug", server: true, system: true, q: "" };
+    function applyLogFilter() {
+        var q = logFilter.q.toLowerCase();
+        Array.prototype.forEach.call(els.output.querySelectorAll(".log-line[data-level]"), function (line) {
+            var lvl = line.dataset.level;
+            var isServer = line.classList.contains("server");
+            var show = (LEVEL_RANK[lvl] === undefined ? 1 : LEVEL_RANK[lvl]) >= LEVEL_RANK[logFilter.min] &&
+                (isServer ? logFilter.server : logFilter.system);
+            var msgEl = line.querySelector(".msg");
+            if (msgEl) {
+                var text = msgEl.dataset.text;
+                msgEl.textContent = text;
+                if (q) {
+                    var i = text.toLowerCase().indexOf(q);
+                    if (i === -1 && line.textContent.toLowerCase().indexOf(q) === -1) show = false;
+                    else if (i !== -1) {
+                        msgEl.textContent = "";
+                        msgEl.appendChild(document.createTextNode(text.substring(0, i)));
+                        msgEl.appendChild(el("mark", "", text.substr(i, q.length)));
+                        msgEl.appendChild(document.createTextNode(text.substring(i + q.length)));
+                    }
+                }
+            }
+            line.classList.toggle("hidden", !show);
+        });
+    }
+    els.severity.addEventListener("change", function () { logFilter.min = els.severity.value; applyLogFilter(); });
+    function sourceToggle(btn, key) {
+        btn.addEventListener("click", function () {
+            logFilter[key] = !logFilter[key];
+            btn.classList.toggle("on", logFilter[key]);
+            btn.setAttribute("aria-pressed", String(logFilter[key]));
+            applyLogFilter();
+        });
+    }
+    sourceToggle(byId("logServer"), "server");
+    sourceToggle(byId("logSystem"), "system");
+    var searchTimer = null;
+    byId("logSearch").addEventListener("input", function (e) {
+        clearTimeout(searchTimer);
+        var v = e.target.value;
+        searchTimer = setTimeout(function () { logFilter.q = v.trim(); applyLogFilter(); }, 150);
+    });
+
+    // Right pane sections (API Explorer, Properties) open and close like Orchestrator's.
+    Array.prototype.forEach.call(document.querySelectorAll(".cbe-acc-head"), function (h) {
+        h.addEventListener("click", function () {
+            var acc = h.parentElement;
+            var open = !acc.classList.contains("open");
+            acc.classList.toggle("open", open);
+            h.setAttribute("aria-expanded", String(open));
+            if (editor) editor.layout();
+        });
     });
     byId("clearBtn").addEventListener("click", function () {
         els.output.innerHTML = '<div class="empty">Output will appear here...</div>';
@@ -275,9 +328,15 @@
     }
 
     function markSample() {
+        var title = null;
         Array.prototype.forEach.call(els.sidebar.querySelectorAll(".cbe-nav-link"), function (b) {
-            b.classList.toggle("active", b.dataset.id === state.sample);
+            var on = b.dataset.id === state.sample;
+            b.classList.toggle("active", on);
+            if (on) title = b.textContent;
         });
+        if (!title) title = state.sample === "link" ? ((link && link.title) || "Shared script") : state.sample === "mine:new" ? "New script" : "Script";
+        byId("scriptTitle").textContent = title;
+        byId("scriptTitle").title = title;
     }
 
     function findSample(id) {
@@ -514,6 +573,7 @@
         running = true;
         refreshButtons();
         showTab("output");
+        setRunState("busy", "Running");
         monaco.editor.setModelMarkers(editor.getModel(), "vro", []);
 
         var results = [];
@@ -590,34 +650,31 @@
 
     function renderResults(results) {
         els.output.innerHTML = "";
-        els.output.classList.toggle("hide-debug", !els.debugToggle.checked);
         results.forEach(function (r) {
             var res = r.res;
             var col = el("div", "run-col");
-
-            var head = el("div", "run-head");
-            head.appendChild(el("span", "cbe-badge " + (res.ok ? "ok" : "fail"), res.ok ? "completed" : "failed"));
-            head.appendChild(el("span", "", ENGINE_SHORT[r.engine] || r.engine));
-            if (res.engineVersion) head.appendChild(el("span", "", "· " + res.engineVersion));
-            if (res.durationMs !== undefined) head.appendChild(el("span", "", "· " + res.durationMs + " ms"));
-            col.appendChild(head);
+            setRunState(res.ok ? "ok" : "fail", res.ok ? "Completed" : "Failed",
+                (res.engineVersion || "") + (res.durationMs !== undefined ? " · " + res.durationMs + " ms" : ""));
 
             var log = el("div", "log");
             (res.logs || []).forEach(function (l) {
                 var msg = String(l.msg);
                 var server = msg.indexOf("[Server] ") === 0;
                 var line = el("div", "log-line " + l.level + (server ? " server" : ""));
+                line.dataset.level = l.level;
                 var ts = el("span", "ts", vroTimestamp((r.started || Date.now()) + (l.t || 0)));
                 ts.title = "+" + ((l.t || 0) / 1000).toFixed(3) + " s into the run";
                 line.appendChild(ts);
                 line.appendChild(document.createTextNode(" "));
                 line.appendChild(el("span", "lvl", LEVEL[l.level] || l.level));
                 line.appendChild(document.createTextNode(" "));
-                line.appendChild(el("span", "msg", server ? msg.substring(9) : msg));
+                var msgEl = el("span", "msg", server ? msg.substring(9) : msg);
+                msgEl.dataset.text = msgEl.textContent;
+                line.appendChild(msgEl);
                 log.appendChild(line);
             });
             if (res.logsTruncated) log.appendChild(el("div", "log-line warning", "… log truncated after 5000 lines"));
-            if (!(res.logs || []).length && res.ok) log.appendChild(el("div", "log-line debug", "(no log output)"));
+            if (!(res.logs || []).length && res.ok) log.appendChild(el("div", "log-line note", "(no log output)"));
 
             if (!res.ok) {
                 log.appendChild(errorBox(res.error || { name: "Error", message: "Unknown failure" }));
@@ -625,6 +682,7 @@
             col.appendChild(log);
             els.output.appendChild(col);
         });
+        applyLogFilter();
         renderResultTable(results);
     }
 
@@ -634,16 +692,17 @@
         var view = byId("resultView");
         view.innerHTML = "";
         var multi = results.length > 1;
+        var grid = el("div", "cbe-grid");
         var table = el("table", "cbe-result");
         var head = el("tr");
         if (multi) head.appendChild(el("th", "", "Orchestrator"));
-        ["Name", "Value", "Type"].forEach(function (h) { head.appendChild(el("th", "", h)); });
+        ["Name", "Value", "Type", "Description"].forEach(function (h) { head.appendChild(el("th", "", h)); });
         var thead = el("thead");
         thead.appendChild(head);
         table.appendChild(thead);
         var body = el("tbody");
-        var notes = [];
-        function row(engine, name, value, type, cls) {
+        var notes = [], count = 0;
+        function row(engine, name, value, type, desc, cls) {
             var tr = el("tr", cls || "");
             if (multi) tr.appendChild(el("td", "eng", ENGINE_SHORT[engine] || engine));
             tr.appendChild(el("td", "name", name));
@@ -651,31 +710,46 @@
             v.appendChild(el("pre", "", value));
             tr.appendChild(v);
             tr.appendChild(el("td", "type", type));
+            tr.appendChild(el("td", "desc", desc || ""));
             body.appendChild(tr);
+            count++;
         }
+        var inputs = state.inputs.filter(function (i) { return i.name; });
         results.forEach(function (r) {
             var res = r.res;
             if (!res.ok) {
                 var e = res.error || {};
-                row(r.engine, "Action Result", "Run failed: " + (e.name ? e.name + ": " : "") + (e.message || "unknown error") + " (see Logs)", "", "failed");
-                return;
-            }
-            if (res.resultType === "undefined") row(r.engine, "Action Result", "(no return value)", "void", "none");
-            else {
-                row(r.engine, "Action Result", res.result, res.resultType);
+                row(r.engine, "Action Result", "Run failed: " + (e.name ? e.name + ": " : "") + (e.message || "unknown error"), "", "See Logs", "failed");
+            } else if (res.resultType === "undefined") {
+                row(r.engine, "Action Result", "(no return value)", "void", "", "none");
+            } else {
+                row(r.engine, "Action Result", res.result, res.resultType, "");
                 var rn = serializationNote("the return value", res.resultType, true);
                 if (rn) notes.push((multi ? ENGINE_SHORT[r.engine] + ": " : "") + rn);
             }
             var types = res.outputTypes || {};
             Object.keys(res.outputs || {}).forEach(function (k) {
-                row(r.engine, k, res.outputs[k], types[k] || "");
+                row(r.engine, k, res.outputs[k], types[k] || "", "Output");
                 var n = serializationNote("output '" + k + "'", types[k], false);
                 if (n) notes.push((multi ? ENGINE_SHORT[r.engine] + ": " : "") + n);
             });
+            inputs.forEach(function (i) { row(r.engine, i.name, i.value, "input", "Input (JavaScript expression)"); });
         });
         table.appendChild(body);
-        view.appendChild(table);
+        grid.appendChild(table);
+        grid.appendChild(el("div", "cbe-grid-foot", count + (count === 1 ? " variable" : " variables")));
+        view.appendChild(grid);
         notes.forEach(function (n) { view.appendChild(el("p", "cbe-result-note", n)); });
+    }
+
+    // Status pill next to the script name, like Orchestrator's "Completed".
+    function setRunState(kind, text, detail) {
+        var p = byId("runState");
+        if (!kind) { p.hidden = true; return; }
+        p.hidden = false;
+        p.className = "cbe-state " + kind;
+        p.textContent = text;
+        p.title = detail || "";
     }
 
     function serializationNote(what, type, isAction) {
@@ -731,25 +805,19 @@
 
     // ---------------------------------------------------------------- theme
 
-    // Same switch as v1: Clarity dark/light stylesheets, body[cds-theme], Monaco vs-dark/vs.
+    // Light by default, as in Orchestrator; the header button switches to the dark palette.
     var themeBtn = byId("themeBtn");
-    var darkMode = true;
-    try { darkMode = localStorage.getItem("cbe.theme") !== "light"; } catch (e) { /* ignore */ }
+    var darkMode = false;
+    try { darkMode = localStorage.getItem("cbe.theme2") === "dark"; } catch (e) { /* ignore */ }
 
     function isDark() { return darkMode; }
 
     function setTheme(dark) {
         darkMode = dark;
-        byId("clarity-theme-link").href = dark
-            ? "https://unpkg.com/@cds/core/styles/theme.dark.min.css"
-            : "https://unpkg.com/@cds/core/styles/theme.light.min.css";
-        byId("clarity-ui-link").href = dark
-            ? "https://unpkg.com/@clr/ui/clr-ui.min.css"
-            : "https://unpkg.com/@clr/ui/clr-ui-light.min.css";
         document.body.setAttribute("cds-theme", dark ? "dark" : "light");
-        themeBtn.textContent = dark ? "🌙 Dark Mode" : "☀️ Light Mode";
+        themeBtn.title = dark ? "Switch to light theme" : "Switch to dark theme";
         if (window.monaco) monaco.editor.setTheme(dark ? "vs-dark" : "vs");
-        try { localStorage.setItem("cbe.theme", dark ? "dark" : "light"); } catch (e) { /* ignore */ }
+        try { localStorage.setItem("cbe.theme2", dark ? "dark" : "light"); } catch (e) { /* ignore */ }
     }
     themeBtn.addEventListener("click", function () { setTheme(!darkMode); });
     setTheme(darkMode);
@@ -776,6 +844,7 @@
         enlargeBtn.setAttribute("aria-pressed", String(on));
         enlargeBtn.title = on ? "Exit full screen (Esc)" : "Enlarge to full screen (Esc to exit)";
         enlargeBtn.querySelector(".lbl").textContent = on ? "Exit full screen" : "Enlarge";
+        enlargeBtn.title = on ? "Exit full screen (Esc)" : "Enlarge to full screen (Esc to exit)";
         try {
             if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) {
                 document.documentElement.requestFullscreen().catch(function () { /* window-filling view still works */ });
@@ -852,9 +921,10 @@
                     language: "javascript",
                     theme: isDark() ? "vs-dark" : "vs",
                     automaticLayout: true,
-                    fontFamily: "Consolas, Monaco, 'Courier New', monospace",
-                    fontSize: 14,
-                    lineHeight: 21,
+                    // Orchestrator's script editor: Consolas 12px on 16px lines.
+                    fontFamily: "Consolas, 'Courier New', monospace",
+                    fontSize: 12,
+                    lineHeight: 16,
                     minimap: { enabled: false },
                     renderLineHighlight: "all",
                     scrollBeyondLastLine: false,

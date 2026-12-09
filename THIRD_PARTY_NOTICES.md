@@ -46,3 +46,8 @@ The source is used unmodified.
 data files of <https://github.com/imtrinity94/modern-vroapi> (published at
 <https://modernvroapi.in>), MIT License, Copyright (c) 2026 Mayank Goyal.
 
+## Metropolis (font)
+
+`public/fonts/metropolis-*.woff2` come from the `@fontsource/metropolis` package (Metropolis by Chris Simpson),
+released into the public domain under the Unlicense; see `public/fonts/LICENSE-metropolis.txt`.
+

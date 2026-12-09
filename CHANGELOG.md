@@ -2,6 +2,27 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.1.0 — 2026-12-09
+
+### Changed
+- **The editor now looks like the Orchestrator 9.1 action editor.** Fonts, sizes and colours were read from a live 9.1.2 UI, and it is light by default, as in Orchestrator.
+- **Type:** Metropolis, self-hosted, replaces the mixed fonts, including the odd "Rhino 1.9.1" label in the run row.
+- **Header and title row:**
+  - A dark VCF-style header.
+  - The script name as the page title, with **RUN** and **ENLARGE** as link buttons and a *Completed* / *Failed* status pill beside them, as in Orchestrator.
+  - A **Script** tab with Orchestrator's underline tabs.
+- **Script area:** a *Runtime Environment* row (JavaScript, Rhino 1.9.1) with the Java access switch, and the editor in Orchestrator's 12px Consolas.
+- **Right-hand pane:**
+  - **API Explorer** (filter + plug-in tree) moved there from the left list.
+  - **Properties** holds the **Inputs** (with an *Add new input* button); the separate Inputs tab is gone.
+- **Bottom tabs:**
+  - **Result / Inputs** is a data grid (Name, Value, Type, Description) with a variable count, and lists the inputs used.
+  - **Logs** has Orchestrator's toolbar: search with highlighting, a *Severity* filter, and *Server* / *System* source toggles, which replace the "debug lines" checkbox. Log text uses `monospace` 14px on the dark log background, as on the server.
+- Buttons, inputs, selects and the left script list use the 9.1 sizes: 32px uppercase buttons with 1px letter spacing, underlined inputs and 13px labels.
+
+### Removed
+- The external Clarity stylesheets from unpkg. The page now carries its own styles, so nothing outside overrides them.
+
 ## 3.0.0 — 2026-12-09
 
 ### Removed

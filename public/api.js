@@ -327,16 +327,12 @@
 
     // -------------------------------------------------------------- explorer
 
-    var navMode = "scripts";
+    // The explorer sits in the right pane (as in Orchestrator); "api" opens its section.
     function setNavMode(mode) {
-        navMode = mode;
-        byId("nav").classList.toggle("api", mode === "api");
-        Array.prototype.forEach.call(document.querySelectorAll(".cbe-nav-tabs button"), function (b) {
-            b.setAttribute("aria-selected", String(b.dataset.mode === mode));
-        });
-        byId("sidebar").hidden = mode !== "scripts";
-        byId("apiExplorer").hidden = mode !== "api";
-        if (mode === "api" && !byId("apiTree").childNodes.length) renderTree();
+        if (mode !== "api") return;
+        var acc = byId("accApi");
+        if (acc && !acc.classList.contains("open")) acc.querySelector(".cbe-acc-head").click();
+        if (!byId("apiTree").childNodes.length) renderTree();
     }
 
     function markExplorer(name) {
@@ -347,7 +343,7 @@
 
     var CHUNK = 200;
     function classButton(name, label, tag) {
-        var b = el("button", "cbe-nav-link api-cls");
+        var b = el("button", "api-cls");
         b.dataset.cls = name;
         b.textContent = label || name;
         b.title = label || name;
@@ -383,7 +379,7 @@
         var tree = byId("apiTree");
         tree.innerHTML = "";
         index.plugins.forEach(function (p, pi) {
-            var g = el("button", "cbe-nav-group api-plugin-btn");
+            var g = el("button", "api-plugin-btn");
             g.setAttribute("aria-expanded", "false");
             g.appendChild(el("span", "chev", "▸"));
             g.appendChild(document.createTextNode(p.name));
@@ -467,9 +463,7 @@
     }
 
     function initExplorer() {
-        Array.prototype.forEach.call(document.querySelectorAll(".cbe-nav-tabs button"), function (b) {
-            b.addEventListener("click", function () { setNavMode(b.dataset.mode); });
-        });
+        renderTree();
         var t = null;
         byId("apiSearch").addEventListener("input", function (e) {
             clearTimeout(t);
