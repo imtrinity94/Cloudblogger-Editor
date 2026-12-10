@@ -641,16 +641,27 @@
         if (!link || link.embed !== "1" || e.source !== window.parent) return;
         var d = e.data || {};
         if (d.type !== "cbe-run" || typeof d.code !== "string") return;
+        lastEmbedMsg = { type: d.type, code: d.code, inputs: d.inputs || [], java: d.java, title: d.title };
+        applyEmbed(d);
+    });
+    var lastEmbedMsg = null;
+    function applyEmbed(d) {
         if (typeof d.java === "boolean") { state.javaNative = d.java; paintJava(); }
         if (d.title) byId("linkNote").textContent = "Opened from a link: " + d.title;
         if (editor) editor.setValue(d.code);
         state.code = d.code;
         state.inputs = cleanInputs(d.inputs || []);
         renderIo();
-        if (launcher && !running) run([state.version]);
+        if (launcher && editor && !running && engineReady[LATEST]) run([state.version]);
         else pendingRun = true;
-    });
+    }
     var pendingRun = false;
+    // A script the guide sent just before a stall-retry reload (see onStall).
+    (function () {
+        var saved = null;
+        try { saved = JSON.parse(sessionStorage.getItem("cbe.pendingEmbed") || "null"); sessionStorage.removeItem("cbe.pendingEmbed"); } catch (e) { saved = null; }
+        if (saved && link && link.embed === "1") { lastEmbedMsg = saved; applyEmbed(saved); }
+    })();
 
     // ------------------------------------------------------------ rendering
 
@@ -1024,6 +1035,54 @@
 
     // ----------------------------------------------------------------- engine
 
+    // Start-up watchdog (3.1.8). CheerpJ downloads the Java runtime from leaningtech.com; on a bad
+    // network a download can stall and CheerpJ then waits forever. If a start-up step makes no
+    // progress for 30 s, reload once (CheerpJ can only start once per page); if the second try
+    // stalls too, stop and offer a Retry button.
+    var STALL_MS = 30000;
+    var TRY_KEY = "cbe.bootTry";
+    var PENDING_KEY = "cbe.pendingEmbed";
+    function bootTries() {
+        try { return Number(sessionStorage.getItem(TRY_KEY)) || 0; } catch (e) { return 0; }
+    }
+    function setBootTries(n) {
+        try { if (n) sessionStorage.setItem(TRY_KEY, String(n)); else sessionStorage.removeItem(TRY_KEY); } catch (e) { /* blocked */ }
+    }
+    var stalled = false;
+    function onStall() {
+        if (stalled) return;
+        stalled = true;
+        if (bootTries() < 1) {
+            setBootTries(bootTries() + 1);
+            // A script the guide sent before the engine was ready survives the reload.
+            if (pendingRun && lastEmbedMsg) {
+                try { sessionStorage.setItem(PENDING_KEY, JSON.stringify(lastEmbedMsg)); } catch (e) { /* blocked */ }
+            }
+            idle("busy", "Java runtime download stalled, retrying…");
+            tellParent({ type: "cbe-retry" });
+            setTimeout(function () { location.reload(); }, 600);
+            return;
+        }
+        setBootTries(0);
+        idle("error", "The Java runtime didn't download from leaningtech.com in time (slow network?)");
+        byId("engineRetry").hidden = false;
+        tellParent({ type: "cbe-error", reason: "runtime-timeout" });
+    }
+    // Wraps one start-up step: if it takes longer than STALL_MS, treat start-up as stalled.
+    // Time while the tab is in the background doesn't count: Chrome slows background tabs on purpose.
+    function watched(promise) {
+        var t = null;
+        function arm() {
+            t = setTimeout(function () {
+                if (document.hidden) arm();
+                else onStall();
+            }, STALL_MS);
+        }
+        arm();
+        return promise.then(function (v) { clearTimeout(t); return v; }, function (e) { clearTimeout(t); throw e; });
+    }
+    byId("engineRetry").addEventListener("click", function () { location.reload(); });
+
     function initEngine() {
         if (typeof cheerpjInit !== "function") {
             return Promise.reject(new Error("CheerpJ runtime could not be loaded (blocked network or ad blocker?)"));
@@ -1031,24 +1090,26 @@
         // First visit downloads the Java runtime (cached afterwards), so show progress.
         busy("Starting Java runtime (first visit can take ~30s)…");
         // Java 11 runtime: Rhino 1.9.1 (Orchestrator 9.1) needs it.
-        return cheerpjInit({ status: "none", version: 11 })
-            .then(function () { return cheerpjRunLibrary("/app/" + engineDir + "/launcher.jar"); })
-            .then(function (lib) { return lib.vroconsole.Launcher; })
+        return watched(cheerpjInit({ status: "none", version: 11 }))
+            .then(function () { return watched(cheerpjRunLibrary("/app/" + engineDir + "/launcher.jar")); })
+            .then(function (lib) { return watched(lib.vroconsole.Launcher); })
             .then(function (L) {
                 launcher = L;
-                return L.setBaseDir("/app/" + engineDir);
+                return watched(L.setBaseDir("/app/" + engineDir));
             })
             .then(function () {
-                return ensureEngine(LATEST);
+                return watched(ensureEngine(LATEST));
             })
             .then(function () {
+                if (stalled) return;   // a reload is on its way
+                setBootTries(0);
                 idle("ready", "Ready");
                 refreshButtons();
                 // Loaded only now so they don't slow the Java runtime's start (3.1.7).
                 loadVroGlobals();
                 apiP.then(function () { window.CbeApi.prepare(); window.CbeApi.startTypes(); });
                 editorP.then(function () {
-                    if (link && link.run === "1") run([state.version]);
+                    if ((link && link.run === "1") || pendingRun) { pendingRun = false; run([state.version]); }
                     tellParent({ type: "cbe-ready" });
                 });
             });

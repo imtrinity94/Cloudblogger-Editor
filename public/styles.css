@@ -123,6 +123,13 @@ body.cbe-banner-hidden .cbe-banner { display: none; }
 .cbe-status.ready .dot { background: #5eb715; }
 .cbe-status.busy .dot { animation: pulse 1.4s ease-in-out infinite; }
 .cbe-status.error .dot { background: #f54f47; }
+.cbe-retry {
+    height: 24px; padding: 0 10px; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 4px;
+    background: transparent; color: var(--header-fg); font: 600 11px/22px inherit; font-family: inherit;
+    letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
+}
+.cbe-retry:hover { background: rgba(255, 255, 255, 0.1); }
+.cbe-retry[hidden] { display: none; }
 @keyframes pulse { 50% { opacity: 0.35; } }
 .cbe-head-icon {
     width: 32px; height: 32px; display: grid; place-items: center;

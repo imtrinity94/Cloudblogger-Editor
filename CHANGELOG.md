@@ -2,6 +2,12 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.1.8 — 2026-12-10
+
+### Added
+- Start-up watchdog for slow Java runtime downloads. CheerpJ loads the Java runtime from leaningtech.com, and on a bad network a download can stall and CheerpJ waits forever (the status counter kept climbing). Now, if a start-up step makes no progress for 30 seconds, the page reloads once by itself ("Java runtime download stalled, retrying…"). If the second try stalls too, the status shows an error and a **Retry** button. Time while the tab is in the background doesn't count, because Chrome slows background tabs on purpose.
+- Embed mode: a script the host page sent before the engine was ready survives the automatic reload and runs once the engine is ready. The runner tells the host page `{ type: "cbe-retry" }` when it reloads and `{ type: "cbe-error", reason: "runtime-timeout" }` when it gives up, so a host such as the guide can switch to a fallback.
+
 ## 3.1.7 — 2026-12-09
 
 ### Fixed
