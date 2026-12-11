@@ -2,6 +2,11 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.4.1 — 2026-12-11
+
+### Fixed
+- Side pane: with API Explorer collapsed, Properties now uses the whole pane instead of stopping at 45% of its height and scrolling inside a small box.
+
 ## 3.4.0 — 2026-12-11
 
 ### Added

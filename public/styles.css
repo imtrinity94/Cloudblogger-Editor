@@ -286,6 +286,8 @@ body.cbe-side-hidden .cbe-side-rail:not([hidden]) { display: flex; }
 .cbe-acc { display: flex; flex-direction: column; min-height: 0; border-bottom: 1px solid var(--line); }
 .cbe-acc.open#accApi { flex: 1 1 60%; }
 .cbe-acc.open#accProps { flex: 0 1 auto; max-height: 45%; }
+/* API Explorer closed: Properties may use the whole pane (3.4.1). */
+#accApi:not(.open) + #accProps.open { flex: 1 1 auto; max-height: none; }
 .cbe-acc-head {
     display: flex; align-items: center; gap: 8px; width: 100%; height: 36px; padding: 0 12px;
     border: 0; background: none; cursor: pointer; text-align: left;
