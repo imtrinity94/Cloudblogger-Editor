@@ -2,6 +2,14 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.4.0 — 2026-12-11
+
+### Added
+- **Inputs button** in the title bar, next to Run, for scripts that take inputs (shown as *Inputs (n)*). The inputs live in the side pane, which is often hidden, so the button shakes until it is clicked once for that set of inputs. Clicking it opens the side pane at Properties and puts the cursor in the first value. On small screens, where the side pane is normally not shown, it opens over the editor until hidden again. The API Explorer side pane itself is unchanged. With reduced motion turned on, the button pulses instead of shaking.
+
+### Fixed
+- Small screens: the page can no longer scroll sideways when the header is a little wider than the screen.
+
 ## 3.3.2 — 2026-12-11
 
 ### Changed

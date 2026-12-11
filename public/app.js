@@ -203,7 +203,36 @@
             row.querySelector(".rm").addEventListener("click", function () { state.inputs.splice(i, 1); renderIo(); save(); });
             els.inputs.appendChild(row);
         });
+        paintInputsBtn();
     }
+    // Inputs button (3.4.0): the inputs live in the side pane, which is often hidden, so a script that
+    // takes inputs shows this button in the title bar. It shakes until it is clicked once for that set
+    // of input names; clicking opens the side pane at Properties and focuses the first value.
+    var inputsSeen = null;
+    function inputsKey() {
+        return state.inputs.map(function (x) { return x.name; }).join(",");
+    }
+    function paintInputsBtn() {
+        var b = byId("inputsBtn");
+        var n = state.inputs.length;
+        b.hidden = n === 0;
+        b.textContent = "Inputs (" + n + ")";
+        b.classList.toggle("cbe-shake", n > 0 && inputsSeen !== inputsKey());
+    }
+    byId("inputsBtn").addEventListener("click", function () {
+        inputsSeen = inputsKey();
+        paintInputsBtn();
+        // On small screens the side pane is normally not shown at all; this shows it over the editor.
+        document.body.classList.add("cbe-side-forced");
+        if (window.cbeShowSide) window.cbeShowSide();
+        var acc = byId("accProps");
+        if (!acc.classList.contains("open")) acc.querySelector(".cbe-acc-head").click();
+        var first = els.inputs.querySelector(".value");
+        if (first) first.focus({ preventScroll: true });
+        // Scroll only the side pane, never the page (scrollIntoView could shift the page sideways).
+        var pane = byId("side");
+        pane.scrollTop = Math.max(0, acc.offsetTop - 8);
+    });
     byId("addInput").addEventListener("click", function () { state.inputs.push({ name: "", value: "" }); renderIo(); save(); });
 
     // ---------------------------------------------------------------- tabs
@@ -276,6 +305,7 @@
         document.body.classList.toggle("cbe-side-hidden", !!side.hidden);
         document.body.classList.toggle("cbe-side-wide", !!side.wide);
         byId("sideShow").hidden = !side.hidden;
+        if (side.hidden) document.body.classList.remove("cbe-side-forced");
         var w = byId("sideWide");
         w.setAttribute("aria-pressed", String(!!side.wide));
         w.title = side.wide ? "Narrow the side pane" : "Widen the side pane";
