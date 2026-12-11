@@ -1,0 +1,48 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ------------------< in.cloudblogger:vroconsole-teavm >------------------
+[INFO] Building vroconsole-teavm 0.1.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- build-helper:3.6.0:add-source (add-sources) @ vroconsole-teavm ---
+[INFO] Source directory: /home/runner/work/Cloudblogger-Editor/Cloudblogger-Editor/engine/teavm/patched/runner added.
+[INFO] Source directory: /home/runner/work/Cloudblogger-Editor/Cloudblogger-Editor/engine/teavm/patched/rhino added.
+[INFO] 
+[INFO] --- build-helper:3.6.0:add-resource (add-resources) @ vroconsole-teavm ---
+[INFO] 
+[INFO] --- resources:3.4.0:resources (default-resources) @ vroconsole-teavm ---
+[INFO] skip non existing resourceDirectory /home/runner/work/Cloudblogger-Editor/Cloudblogger-Editor/engine/teavm/src/main/resources
+[INFO] Copying 5 resources from rhino-src/rhino/src/main/resources to target/classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ vroconsole-teavm ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 375 source files with javac [debug release 11] to target/classes
+[INFO] /home/runner/work/Cloudblogger-Editor/Cloudblogger-Editor/engine/teavm/patched/runner/vroconsole/Runner.java: /home/runner/work/Cloudblogger-Editor/Cloudblogger-Editor/engine/teavm/patched/runner/vroconsole/Runner.java uses or overrides a deprecated API.
+[INFO] /home/runner/work/Cloudblogger-Editor/Cloudblogger-Editor/engine/teavm/patched/runner/vroconsole/Runner.java: Recompile with -Xlint:deprecation for details.
+[INFO] 
+[INFO] --- resources:3.4.0:testResources (default-testResources) @ vroconsole-teavm ---
+[INFO] skip non existing resourceDirectory /home/runner/work/Cloudblogger-Editor/Cloudblogger-Editor/engine/teavm/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ vroconsole-teavm ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.4:test (default-test) @ vroconsole-teavm ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.5.0:jar (default-jar) @ vroconsole-teavm ---
+[INFO] Building jar: /home/runner/work/Cloudblogger-Editor/Cloudblogger-Editor/engine/teavm/target/vroconsole-teavm-0.1.0.jar
+[INFO] 
+[INFO] --- org.teavm:teavm-maven-plugin:0.17.1:compile (js) @ vroconsole-teavm ---
+[INFO] Preparing classpath for TeaVM
+[INFO] Using the following classpath for TeaVM: /home/runner/.m2/repository/org/teavm/teavm-classlib/0.17.1/teavm-classlib-0.17.1.jar:/home/runner/.m2/repository/org/teavm/teavm-core/0.17.1/teavm-core-0.17.1.jar:/home/runner/.m2/repository/org/teavm/teavm-interop/0.17.1/teavm-interop-0.17.1.jar:/home/runner/.m2/repository/org/teavm/teavm-metaprogramming-api/0.17.1/teavm-metaprogramming-api-0.17.1.jar:/home/runner/.m2/repository/org/teavm/teavm-extension-apis/0.17.1/teavm-extension-apis-0.17.1.jar:/home/runner/.m2/repository/org/teavm/teavm-relocated-libs-asm-commons/0.17.1/teavm-relocated-libs-asm-commons-0.17.1.jar:/home/runner/.m2/repository/org/ow2/asm/asm-commons/9.10.1/asm-commons-9.10.1.jar:/home/runner/.m2/repository/org/ow2/asm/asm-tree/9.10.1/asm-tree-9.10.1.jar:/home/runner/.m2/repository/org/teavm/teavm-relocated-libs-asm-tree/0.17.1/teavm-relocated-libs-asm-tree-0.17.1.jar:/home/runner/.m2/repository/org/teavm/teavm-relocated-libs-asm-util/0.17.1/teavm-relocated-libs-asm-util-0.17.1.jar:/home/runner/.m2/repository/org/ow2/asm/asm-util/9.10.1/asm-util-9.10.1.jar:/home/runner/.m2/repository/org/ow2/asm/asm-analysis/9.10.1/asm-analysis-9.10.1.jar:/home/runner/.m2/repository/org/teavm/teavm-relocated-libs-asm-analysis/0.17.1/teavm-relocated-libs-asm-analysis-0.17.1.jar:/home/runner/.m2/repository/org/teavm/teavm-relocated-libs-hppc/0.17.1/teavm-relocated-libs-hppc-0.17.1.jar:/home/runner/.m2/repository/com/carrotsearch/hppc/0.10.0/hppc-0.10.0.jar:/home/runner/.m2/repository/org/teavm/teavm-relocated-libs-rhino/0.17.1/teavm-relocated-libs-rhino-0.17.1.jar:/home/runner/.m2/repository/org/teavm/teavm-platform/0.17.1/teavm-platform-0.17.1.jar:/home/runner/.m2/repository/org/teavm/teavm-jso-apis/0.17.1/teavm-jso-apis-0.17.1.jar:/home/runner/.m2/repository/org/teavm/teavm-jso-impl/0.17.1/teavm-jso-impl-0.17.1.jar:/home/runner/.m2/repository/org/teavm/teavm-metaprogramming-impl/0.17.1/teavm-metaprogramming-impl-0.17.1.jar:/home/runner/.m2/repository/org/teavm/teavm-relocated-libs-asm/0.17.1/teavm-relocated-libs-asm-0.17.1.jar:/home/runner/.m2/repository/org/ow2/asm/asm/9.10.1/asm-9.10.1.jar:/home/runner/.m2/repository/com/jcraft/jzlib/1.1.3/jzlib-1.1.3.jar:/home/runner/.m2/repository/joda-time/joda-time/2.12.2/joda-time-2.12.2.jar:/home/runner/.m2/repository/org/teavm/teavm-extension-spi/0.17.1/teavm-extension-spi-0.17.1.jar:/home/runner/.m2/repository/org/teavm/teavm-extension-spi-util/0.17.1/teavm-extension-spi-util-0.17.1.jar:/home/runner/.m2/repository/org/teavm/teavm-jso/0.17.1/teavm-jso-0.17.1.jar:/home/runner/work/Cloudblogger-Editor/Cloudblogger-Editor/engine/teavm/target/classes
+[INFO] Running TeaVM
+[INFO] Output file successfully built
+[INFO] Classes compiled: 1858
+[INFO] Methods compiled: 14215
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  18.575 s
+[INFO] Finished at: 2026-12-11T12:00:14Z
+[INFO] ------------------------------------------------------------------------
