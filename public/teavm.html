@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cloudblogger Editor · TeaVM demo</title>
+    <meta name="description" content="Experimental: Rhino 1.9.1 compiled to JavaScript with TeaVM and served from this site, without CheerpJ.">
+    <link rel="preload" href="fonts/metropolis-400.woff" as="font" type="font/woff" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body cds-theme="light">
+    <script>
+        // Before the first paint: apply the saved theme, hidden info bar and side pane, so nothing flashes on load.
+        (function () {
+            try {
+                var b = document.body;
+                if (localStorage.getItem("cbe.theme2") === "dark") b.setAttribute("cds-theme", "dark");
+                if (localStorage.getItem("cbe.teavmBannerHidden") === "1") b.classList.add("cbe-banner-hidden");
+                var side = JSON.parse(localStorage.getItem("cbe.side2") || "null") || { hidden: true };
+                if (side.hidden) b.classList.add("cbe-side-hidden");
+                if (side.wide) b.classList.add("cbe-side-wide");
+            } catch (e) { /* storage blocked: defaults */ }
+        })();
+    </script>
+    <div class="cbe-banner" id="banner">
+        Experimental engine: Rhino 1.9.1 compiled to JavaScript with TeaVM, served from this site with no Java runtime to download. Java classes (java.*) and E4X are not available here. <a href="./">Back to the main editor</a>
+        <a href="https://github.com/imtrinity94/Cloudblogger-Editor" target="_blank" rel="noopener" title="View on GitHub">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>
+        </a>
+        <button class="cbe-banner-close" id="bannerClose" title="Hide this bar" aria-label="Hide info bar">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+    </div>
+
+    <header class="cbe-header">
+        <img class="logo" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%2349AFD9' d='M18 0C8.06 0 0 8.06 0 18s8.06 18 18 18 18-8.06 18-18S27.94 0 18 0zm0 33c-8.271 0-15-6.729-15-15S9.729 3 18 3s15 6.729 15 15-6.729 15-15 15z'/%3E%3C/svg%3E">
+        <div class="cbe-brand"><span class="t1">Cloudblogger Editor</span><span class="t2">Orchestrator script runner</span></div>
+        <span class="cbe-link-note" id="linkNote" hidden></span>
+        <span class="cbe-spacer"></span>
+        <span class="cbe-status" id="engineStatus"><span class="dot"></span><span class="txt">Loading Java runtime…</span></span>
+        <button class="cbe-retry" id="engineRetry" type="button" hidden>Retry</button>
+        <button class="cbe-head-icon" id="themeBtn" title="Switch to dark theme" aria-label="Switch theme">
+            <svg class="ico-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+            <svg class="ico-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </button>
+    </header>
+
+    <div class="cbe-main">
+        <nav class="cbe-nav" id="nav" aria-label="Scripts">
+            <div id="sidebar"></div>
+        </nav>
+
+        <div class="cbe-editor">
+            <div class="cbe-titlebar">
+                <svg class="cbe-title-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z M14 3v5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 7v14h11" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+                <h1 class="cbe-title" id="scriptTitle">Script</h1>
+                <button class="cbe-btn link" id="runBtn" disabled title="Run (Ctrl+Enter)">Run</button>
+                <button class="cbe-btn link" id="enlargeBtn" title="Enlarge to full screen (Esc to exit)" aria-pressed="false"><span class="lbl">Enlarge</span></button>
+                <span class="cbe-state" id="runState" hidden></span>
+                <span class="cbe-spacer"></span>
+                <span class="cbe-hint">Ctrl+Enter to run</span>
+            </div>
+            <div class="cbe-tabs" role="tablist">
+                <button class="cbe-tab active" id="editorTitle" role="tab" aria-selected="true">Script</button>
+            </div>
+
+            <div class="cbe-work">
+                <div class="cbe-code">
+                    <div class="cbe-runtime">
+                        <label class="cbe-label" for="runtimeSel">Runtime Environment</label>
+                        <select class="cbe-select" id="runtimeSel" title="VCF Operations Orchestrator 9.1 (engine settings read from a 9.1.2 server)">
+                            <option>JavaScript (Rhino 1.9.1)</option>
+                        </select>
+                        <label class="cbe-check" id="javaField" title="com.vmware.scripting.javascript.allow-native-object. Off (server default): java, Packages and JavaImporter are removed and only java.util.* classes load. On: the Java globals stay and Java classes load, as on a server where the property is true.">
+                            <input type="checkbox" id="javaToggle"> Java access
+                        </label>
+                        <span class="cbe-spacer"></span>
+                        <span class="cbe-zoom" role="group" aria-label="Editor text size">
+                            <button id="zoomOut" title="Smaller text (Ctrl+-)" aria-label="Smaller text">&minus;</button>
+                            <button id="zoomReset" title="Reset text size (Ctrl+0)">13px</button>
+                            <button id="zoomIn" title="Larger text (Ctrl+=)" aria-label="Larger text">+</button>
+                        </span>
+                    </div>
+                    <div id="editor"></div>
+                </div>
+
+                <button class="cbe-side-rail" id="sideShow" title="Show the API Explorer and Properties" aria-label="Show side pane">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span>API Explorer</span>
+                </button>
+                <aside class="cbe-side" id="side">
+                    <div class="cbe-side-tools">
+                        <button class="cbe-icon" id="sideWide" title="Widen the side pane" aria-label="Widen side pane" aria-pressed="false">
+                            <svg class="ico-wide" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L1.5 8 6 13M10 3l4.5 5L10 13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <svg class="ico-narrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3l4.5 5L2 13M14 3l-4.5 5 4.5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+                        <button class="cbe-icon" id="sideHide" title="Hide the side pane" aria-label="Hide side pane">
+                            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+                    </div>
+                    <section class="cbe-acc open" id="accApi">
+                        <button class="cbe-acc-head" aria-expanded="true"><span class="chev"></span>API Explorer</button>
+                        <div class="cbe-acc-body">
+                            <div id="apiExplorer">
+                                <div class="api-search"><input id="apiSearch" class="cbe-input" type="search" placeholder="Filter objects" aria-label="Filter the API" autocomplete="off" spellcheck="false"></div>
+                                <div class="api-source" id="apiSource"></div>
+                                <div id="apiTree"></div>
+                                <div id="apiResults" hidden></div>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="cbe-acc open" id="accProps">
+                        <button class="cbe-acc-head" aria-expanded="true"><span class="chev"></span>Properties</button>
+                        <div class="cbe-acc-body">
+                            <h4 class="cbe-h4">Inputs</h4>
+                            <p class="cbe-sub">name = JavaScript expression; the mocks are in scope</p>
+                            <div id="inputs"></div>
+                            <button class="cbe-btn primary sm" id="addInput">Add new input</button>
+                        </div>
+                    </section>
+                </aside>
+            </div>
+
+            <div class="splitter" id="splitter" title="Drag to resize"></div>
+
+            <section class="cbe-panel" id="panel">
+                <div class="cbe-tabs tabs" role="tablist">
+                    <button class="cbe-tab" role="tab" data-tab="result">Result / Inputs</button>
+                    <button class="cbe-tab active" role="tab" data-tab="output">Logs</button>
+                    <button class="cbe-tab" role="tab" data-tab="mocks">Mocks</button>
+                    <button class="cbe-tab" role="tab" data-tab="api">API</button>
+                    <button class="cbe-tab" role="tab" data-tab="about">About</button>
+                </div>
+
+                <div class="cbe-tab-body" data-tab="result">
+                    <div id="resultView"><div class="empty">The action result and outputs will appear here after a run.</div></div>
+                </div>
+
+                <div class="cbe-tab-body active" data-tab="output">
+                    <div class="cbe-logbar">
+                        <button class="cbe-btn link" id="clearBtn" title="Clear the result and the logs">Clear</button>
+                        <span class="cbe-spacer"></span>
+                        <input class="cbe-input" id="logSearch" type="search" placeholder="Search in logs..." aria-label="Search in logs" autocomplete="off" spellcheck="false">
+                        <label class="cbe-label" for="logSeverity">Severity</label>
+                        <select class="cbe-select" id="logSeverity" aria-label="Minimum severity">
+                            <option value="debug">ALL</option>
+                            <option value="debug">DEBUG</option>
+                            <option value="info">INFO</option>
+                            <option value="warning">WARNING</option>
+                            <option value="error">ERROR</option>
+                        </select>
+                        <span class="cbe-toggles" role="group" aria-label="Log sources">
+                            <button class="on" id="logServer" aria-pressed="true" title="Server.log / warn / error events">Server</button>
+                            <button class="on" id="logSystem" aria-pressed="true" title="System.log / debug / warn / error lines">System</button>
+                        </span>
+                    </div>
+                    <div id="output"><div class="empty">Output will appear here...</div></div>
+                </div>
+
+                <div class="cbe-tab-body" data-tab="mocks">
+                    <div class="mocks">
+                        <div class="mocks-head">
+                            <span>Fake inventory used by <code>VcPlugin</code>, <code>Server</code>, <code>RESTHost</code> and mocked actions. Edit the JSON; it applies on the next run.</span>
+                            <button class="cbe-btn link" id="resetFixture">Reset to default</button>
+                        </div>
+                        <div id="fixtureEditor"></div>
+                        <div class="fixture-error" id="fixtureError"></div>
+                    </div>
+                </div>
+
+                <div class="cbe-tab-body" data-tab="api">
+                    <div class="api-detail" id="apiDetail">
+                        <p class="api-desc">Pick a class in the <strong>API Explorer</strong> on the right, or right-click a class name in the editor and choose <em>Open in API Explorer</em>.</p>
+                    </div>
+                </div>
+
+                <div class="cbe-tab-body" data-tab="about">
+                    <div class="about">
+                        <p><strong>This is not an emulator.</strong> Your script runs on the actual Mozilla Rhino build that Orchestrator 9.1 ships,
+                            <strong>1.9.1</strong>, compiled from the official release tag. On this demo page it is compiled to JavaScript with
+                            <a href="https://teavm.org" target="_blank" rel="noopener">TeaVM</a> and runs in your browser
+                            with no Java runtime; Java classes and E4X are not available here. Nothing is sent to a server.</p>
+                        <p>Orchestrator's own restrictions are applied on top:</p>
+                        <ul>
+                            <li>Language level: ES6 mode (200), so syntax support is decided by the real parser.</li>
+                            <li>Scripts run like an action: wrapped in a function, so <code>return</code> gives the return value and inputs are parameters.</li>
+                            <li>The engine copies a real 9.1.2 server (read from inside the appliance): language version 200, interpreted, stack depth 1500,
+                                a cancel check every 10,000 instructions and the server's own Rhino feature switches (so no <code>Intl</code>).
+                                <em>Java access</em> mirrors <code>allow-native-object</code>: off (the server default) removes <code>java</code>, <code>Packages</code> and
+                                <code>JavaImporter</code>; on keeps them. Java lists and maps become JavaScript arrays and <code>Properties</code>, <code>getClass()</code> is hidden,
+                                <code>JSON.stringify</code> survives circular references like the server's SafeJSON, and <code>File</code>, <code>FileReader</code> and
+                                <code>FileWriter</code> follow the server's <code>js-io-rights.conf</code>. There is no <code>console</code> and <code>Command.execute</code> is disabled.
+                                The editor marks <code>class</code>, spread in a call and <code>async</code>, which Orchestrator rejects, and notes ES6+ that 8.x servers would reject.</li>
+                            <li>Error messages and line numbers come straight from Rhino, labelled like Orchestrator does.</li>
+                        </ul>
+                        <p><strong>API catalog:</strong> every class, attribute and method of the core API and 12 plug-ins (vCenter, vAPI, REST, SQL, SSH, PowerShell,
+                            Active Directory, Aria Automation, VCF Automation, Infoblox, XML, Mail) from <a href="https://modernvroapi.in" target="_blank" rel="noopener">modernvroapi.in</a>
+                            powers the API Explorer, autocomplete and hover docs. At run time, any catalog class that is not hand-mocked is a <em>stub</em>: constructors and
+                            static calls work, attributes return a typed default, and each method call writes a <code>[stub] Class.method() → Type</code> debug line and
+                            returns a placeholder (<code>""</code>, <code>0</code>, <code>false</code>, <code>[]</code>, <code>null</code> for Any, a finished task for
+                            <code>VcTask</code>, or a stub of the documented return type). Stubs let a script run end to end; they do not reproduce real results.</p>
+                        <p><strong>What is mocked:</strong> <code>System</code>, <code>Server</code>, <code>VcPlugin</code> and VC objects, <code>RESTHost</code>/<code>RESTHostManager</code>,
+                            <code>Properties</code>, <code>LockingSystem</code>, <code>URL</code>, <code>File</code>/<code>FileReader</code>/<code>FileWriter</code> (in-memory),
+                            <code>ZipWriter</code>, <code>ByteBuffer</code>, <code>MimeAttachment</code>, <code>Command</code> and mocked actions via <code>System.getModule</code>.
+                            They read the editable inventory in the Mocks tab and never touch real infrastructure. <code>System</code> formatting and path helpers return
+                            exactly what a 9.1.1 server returns. Several core classes started from
+                            <a href="https://github.com/StSchnell/Data-Center-Automation" target="_blank" rel="noopener">Stefan Schnell's VCF Automation emulator</a> (MIT).</p>
+                        <p>Feature support measured on these engines: <a href="https://github.com/imtrinity94/Cloudblogger-Editor/blob/main/docs/feature-matrix.md" target="_blank" rel="noopener">feature matrix</a>.
+                            Background: <a href="https://cloudblogger.co.in/2025/11/23/orchestrator-rhino-engine-8-x-vs-9-x-comprehensive-guide-to-modern-javascript-in-vro/" target="_blank" rel="noopener">Orchestrator Rhino Engine 8.x vs 9.x</a>.</p>
+                        <p class="muted">Not affiliated with Broadcom or VMware. CheerpJ is used under its Community license; Rhino is MPL 2.0.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- CheerpJ before Monaco's AMD loader, so it is not picked up as an AMD module. -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.js"></script>
+    <script src="engine/request.js"></script>
+    <script src="samples.js"></script>
+    <script src="api.js"></script>
+    <script>window.CBE_TEAVM = { url: "./teavm/engine.js?v=5a6088befa5e" };</script>
+    <script src="app.js"></script>
+</body>
+</html>

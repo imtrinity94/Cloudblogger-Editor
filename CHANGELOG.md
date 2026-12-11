@@ -2,6 +2,12 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.2.0 — 2026-12-11
+
+### Added
+- Experimental demo page, `teavm.html`: the same editor running Rhino 1.9.1 compiled to JavaScript with TeaVM (Apache 2.0) instead of CheerpJ. Everything is served from this site, so there is no Java runtime to download from leaningtech.com, and it is ready in about a second. It passes 123 of 130 tests and 56 of 58 checks against a real 9.1.1 server. Not available there: Java classes (`java.*`, the Java access switch, Java collections) and E4X; scripts that use them get a clear message. The main editor is unchanged and still runs on CheerpJ.
+- TeaVM build on GitHub Actions (`.github/workflows/teavm-build.yml`), build-time Rhino patches (`engine/teavm/patch.py`), and `CBE_TEAVM=<engine.js> npm test` to run the test suite on the TeaVM engine.
+
 ## 3.1.8 — 2026-12-10
 
 ### Added

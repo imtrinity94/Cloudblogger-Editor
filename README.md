@@ -100,6 +100,22 @@ public/index.html, app.js, api.js      the console UI (Monaco editor, API Explor
 
 Version settings (language level, Rhino feature flags) live in [`public/engine/profiles.json`](public/engine/profiles.json). Add a profile there plus a `runner-<id>.jar` to support another Orchestrator release (e.g. 9.2).
 
+## Experimental: TeaVM engine (no CheerpJ)
+
+[`teavm.html`](https://cloudblogger-editor.vercel.app/teavm.html) is the same editor running a
+second engine: Rhino 1.9.1 and the runner compiled to JavaScript with [TeaVM](https://teavm.org)
+(Apache 2.0). It is served entirely from this site, so there is no Java runtime to download and it
+starts in about a second. It passes 123 of the 130 tests and 56 of the 58 checks against a real
+9.1.1 server; the gaps are **Java classes** (`java.*`, the Java access switch, Java collections) and
+**E4X**, which need parts of Java that TeaVM does not have.
+
+- Build: the **TeaVM engine build** workflow (`.github/workflows/teavm-build.yml`) compiles it on
+  GitHub and pushes `engine.js` and the build log to the `teavm-build` branch. Patches applied to
+  Rhino for TeaVM are in `engine/teavm/patch.py`; stand-in classes are in `engine/teavm/src`.
+- Update the site: copy `engine.js` from the `teavm-build` branch to `public/teavm/engine.js`, then
+  run `python3 engine/teavm/make-page.py` to regenerate `public/teavm.html` from `index.html`.
+- Test: `CBE_TEAVM=public/teavm/engine.js npm test` runs the normal test suite on the TeaVM engine.
+
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md).

@@ -92,6 +92,8 @@
     var mocksSource = "", profiles = null, defaultFixtureText = "";
     var launcher = null;
     var engineDir = "engines";
+    // Experimental TeaVM demo page (teavm.html): Rhino compiled to JavaScript, no CheerpJ.
+    var TEAVM = window.CBE_TEAVM || null;
     var loadedEngines = {};
     var ENGINE_NAME = { "91x": "9.1 (Rhino 1.9.1)" };
 
@@ -879,11 +881,12 @@
 
     // ------------------------------------------------------------- info bar
 
-    try { if (localStorage.getItem("cbe.bannerHidden") === "1") document.body.classList.add("cbe-banner-hidden"); }
+    var BANNER_KEY = TEAVM ? "cbe.teavmBannerHidden" : "cbe.bannerHidden";
+    try { if (localStorage.getItem(BANNER_KEY) === "1") document.body.classList.add("cbe-banner-hidden"); }
     catch (e) { /* ignore */ }
     byId("bannerClose").addEventListener("click", function () {
         document.body.classList.add("cbe-banner-hidden");
-        try { localStorage.setItem("cbe.bannerHidden", "1"); } catch (e) { /* ignore */ }
+        try { localStorage.setItem(BANNER_KEY, "1"); } catch (e) { /* ignore */ }
         if (editor) editor.layout();
     });
 
@@ -1083,7 +1086,53 @@
     }
     byId("engineRetry").addEventListener("click", function () { location.reload(); });
 
+    // TeaVM demo: the same request/response JSON, run synchronously by the compiled engine.
+    var NO_TEAVM = /"(java|javax|Packages|JavaImporter|JavaAdapter|XML|XMLList)" is not defined/;
+    function teavmLauncher(mod) {
+        return {
+            setBaseDir: function () { return Promise.resolve(); },
+            warm: function () { return Promise.resolve("ok"); },
+            run: function (engine, request) {
+                return new Promise(function (resolve) {
+                    // Let the "Running" status paint before the engine takes the main thread.
+                    setTimeout(function () {
+                        var text = mod.run(request);
+                        try {
+                            var r = JSON.parse(text);
+                            if (r.error && NO_TEAVM.test(r.error.message || "")) {
+                                r.error.message += " (Java classes and E4X are not available in the TeaVM demo engine)";
+                                text = JSON.stringify(r);
+                            }
+                        } catch (e) { /* engine text is passed on as it is */ }
+                        resolve(text);
+                    }, 20);
+                });
+            }
+        };
+    }
+    function initTeavm() {
+        var t0 = performance.now();
+        busy("Loading the TeaVM engine…");
+        return watched(import(TEAVM.url))
+            .then(function (mod) {
+                launcher = teavmLauncher(mod);
+                return ensureEngine(LATEST);
+            })
+            .then(function () {
+                setBootTries(0);
+                idle("ready", "Ready (TeaVM engine, " + ((performance.now() - t0) / 1000).toFixed(1) + " s)");
+                refreshButtons();
+                loadVroGlobals();
+                apiP.then(function () { window.CbeApi.prepare(); window.CbeApi.startTypes(); });
+                editorP.then(function () {
+                    if ((link && link.run === "1") || pendingRun) { pendingRun = false; run([state.version]); }
+                    tellParent({ type: "cbe-ready" });
+                });
+            });
+    }
+
     function initEngine() {
+        if (TEAVM) return initTeavm();
         if (typeof cheerpjInit !== "function") {
             return Promise.reject(new Error("CheerpJ runtime could not be loaded (blocked network or ad blocker?)"));
         }
@@ -1148,6 +1197,12 @@
         mocksSource = texts[0];
         profiles = JSON.parse(texts[1]);
         paintJava();
+        if (TEAVM) {
+            var jt = byId("javaToggle");
+            jt.checked = false;
+            jt.disabled = true;
+            byId("javaField").title = "Java classes are not available in the TeaVM demo engine";
+        }
         defaultFixtureText = texts[2].replace(/\s+$/, "") + "\n";
     });
     var editorP = configP.then(function () { return initMonaco(); }).then(function () {
