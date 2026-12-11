@@ -24,12 +24,20 @@
       <artifactId>teavm-classlib</artifactId>
       <version>${teavm.version}</version>
       <scope>provided</scope>
+      <exclusions>
+        <!-- TeaVM uses its own Rhino internally; keep it off our classpath so our patched Rhino 1.9.1 is the one compiled. -->
+        <exclusion><groupId>org.mozilla</groupId><artifactId>*</artifactId></exclusion>
+      </exclusions>
     </dependency>
     <dependency>
       <groupId>org.teavm</groupId>
       <artifactId>teavm-jso</artifactId>
       <version>${teavm.version}</version>
       <scope>provided</scope>
+      <exclusions>
+        <!-- TeaVM uses its own Rhino internally; keep it off our classpath so our patched Rhino 1.9.1 is the one compiled. -->
+        <exclusion><groupId>org.mozilla</groupId><artifactId>*</artifactId></exclusion>
+      </exclusions>
     </dependency>
   </dependencies>
 
