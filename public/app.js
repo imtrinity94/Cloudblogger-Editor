@@ -217,6 +217,7 @@
         var n = state.inputs.length;
         b.hidden = n === 0;
         b.textContent = "Inputs (" + n + ")";
+        byId("sideTabInputs").textContent = n ? "Inputs (" + n + ")" : "Inputs";
         b.classList.toggle("cbe-shake", n > 0 && inputsSeen !== inputsKey());
     }
     byId("inputsBtn").addEventListener("click", function () {
@@ -224,14 +225,9 @@
         paintInputsBtn();
         // On small screens the side pane is normally not shown at all; this shows it over the editor.
         document.body.classList.add("cbe-side-forced");
-        if (window.cbeShowSide) window.cbeShowSide();
-        var acc = byId("accProps");
-        if (!acc.classList.contains("open")) acc.querySelector(".cbe-acc-head").click();
+        window.cbeSideTab("accProps");
         var first = els.inputs.querySelector(".value");
         if (first) first.focus({ preventScroll: true });
-        // Scroll only the side pane, never the page (scrollIntoView could shift the page sideways).
-        var pane = byId("side");
-        pane.scrollTop = Math.max(0, acc.offsetTop - 8);
     });
     byId("addInput").addEventListener("click", function () { state.inputs.push({ name: "", value: "" }); renderIo(); save(); });
 
@@ -318,16 +314,22 @@
     paintSide();
     window.cbeShowSide = function () { if (side.hidden) { side.hidden = false; paintSide(); } };
 
-    // Right pane sections (API Explorer, Properties) open and close like Orchestrator's.
-    Array.prototype.forEach.call(document.querySelectorAll(".cbe-acc-head"), function (h) {
-        h.addEventListener("click", function () {
-            var acc = h.parentElement;
-            var open = !acc.classList.contains("open");
-            acc.classList.toggle("open", open);
-            h.setAttribute("aria-expanded", String(open));
-            if (editor) editor.layout();
+    // Side pane tabs (3.5.0): API Explorer and Inputs, one at a time. The last one picked is remembered.
+    function sideTab(id) {
+        Array.prototype.forEach.call(document.querySelectorAll(".cbe-side-tab"), function (t) {
+            var on = t.dataset.pane === id;
+            t.classList.toggle("active", on);
+            t.setAttribute("aria-selected", String(on));
+            byId(t.dataset.pane).classList.toggle("open", on);
         });
+        side.tab = id;
+        try { localStorage.setItem("cbe.side2", JSON.stringify(side)); } catch (e) { /* ignore */ }
+    }
+    window.cbeSideTab = function (id) { window.cbeShowSide(); sideTab(id); };
+    Array.prototype.forEach.call(document.querySelectorAll(".cbe-side-tab"), function (t) {
+        t.addEventListener("click", function () { sideTab(t.dataset.pane); });
     });
+    sideTab(side.tab === "accProps" ? "accProps" : "accApi");
     byId("clearBtn").addEventListener("click", function () {
         els.output.innerHTML = '<div class="empty">Output will appear here...</div>';
         byId("resultView").innerHTML = '<div class="empty">The action result and outputs will appear here after a run.</div>';

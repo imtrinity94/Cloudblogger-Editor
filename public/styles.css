@@ -284,10 +284,20 @@ body.cbe-side-hidden .cbe-side-rail:not([hidden]) { display: flex; }
 .cbe-side-rail svg { width: 14px; height: 14px; }
 .cbe-side-rail span { writing-mode: vertical-rl; font: 600 13px var(--sans); letter-spacing: 0; }
 .cbe-acc { display: flex; flex-direction: column; min-height: 0; border-bottom: 1px solid var(--line); }
-.cbe-acc.open#accApi { flex: 1 1 60%; }
-.cbe-acc.open#accProps { flex: 0 1 auto; max-height: 45%; }
-/* API Explorer closed: Properties may use the whole pane (3.4.1). */
-#accApi:not(.open) + #accProps.open { flex: 1 1 auto; max-height: none; }
+/* Side pane tabs (3.5.0): API Explorer and Inputs, one shown at a time, each using the full height. */
+.cbe-side-tabs { display: flex; gap: 16px; padding: 0 64px 0 12px; border-bottom: 1px solid var(--line); flex: none; }
+.cbe-side-tab {
+    position: relative; height: 40px; padding: 0; border: 0; background: none; cursor: pointer;
+    font: 600 14px/16px var(--sans); color: var(--text-2); white-space: nowrap;
+}
+.cbe-side-tab:hover { color: var(--text); }
+.cbe-side-tab.active { color: var(--text); }
+.cbe-side-tab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--accent); }
+.cbe-side .cbe-acc { border-bottom: 0; }
+.cbe-side .cbe-acc:not(.open) { display: none; }
+.cbe-side .cbe-acc.open { flex: 1 1 auto; }
+.cbe-side .cbe-acc-head { display: none; }
+.cbe-side .cbe-acc-body { padding-top: 8px; }
 .cbe-acc-head {
     display: flex; align-items: center; gap: 8px; width: 100%; height: 36px; padding: 0 12px;
     border: 0; background: none; cursor: pointer; text-align: left;

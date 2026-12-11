@@ -87,7 +87,7 @@
                     <div id="editor"></div>
                 </div>
 
-                <button class="cbe-side-rail" id="sideShow" title="Show the API Explorer and Properties" aria-label="Show side pane">
+                <button class="cbe-side-rail" id="sideShow" title="Show the API Explorer and Inputs" aria-label="Show side pane">
                     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     <span>API Explorer</span>
                 </button>
@@ -101,6 +101,10 @@
                             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         </button>
                     </div>
+                    <div class="cbe-side-tabs" role="tablist">
+                        <button class="cbe-side-tab active" role="tab" data-pane="accApi" aria-selected="true">API Explorer</button>
+                        <button class="cbe-side-tab" role="tab" data-pane="accProps" aria-selected="false" id="sideTabInputs">Inputs</button>
+                    </div>
                     <section class="cbe-acc open" id="accApi">
                         <button class="cbe-acc-head" aria-expanded="true"><span class="chev"></span>API Explorer</button>
                         <div class="cbe-acc-body">
@@ -112,7 +116,7 @@
                             </div>
                         </div>
                     </section>
-                    <section class="cbe-acc open" id="accProps">
+                    <section class="cbe-acc" id="accProps">
                         <button class="cbe-acc-head" aria-expanded="true"><span class="chev"></span>Properties</button>
                         <div class="cbe-acc-body">
                             <h4 class="cbe-h4">Inputs</h4>

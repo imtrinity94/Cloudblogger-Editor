@@ -2,6 +2,11 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.5.0 — 2026-12-11
+
+### Changed
+- The side pane has two tabs, **API Explorer** and **Inputs**, in place of the two stacked sections (API Explorer and Properties). Each tab uses the full height of the pane, so the inputs are no longer squeezed. The Inputs tab shows the count, e.g. *Inputs (2)*. The pane remembers the last tab. The title-bar **Inputs** button opens the Inputs tab, and the API tab's links open API Explorer.
+
 ## 3.4.1 — 2026-12-11
 
 ### Fixed
