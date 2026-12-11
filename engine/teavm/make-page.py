@@ -30,5 +30,8 @@ rep('''compiled from the official release tag and executed in a
                             with no Java runtime; Java classes and E4X are not available here.''')
 rep('    <script src="app.js"></script>',
     '    <script>window.CBE_TEAVM = { url: "./teavm/engine.js?v=%s" };</script>\n    <script src="app.js"></script>' % ver)
+rep("CheerpJ is used under its Community license; Rhino is MPL 2.0.",
+    "This page uses no CheerpJ; TeaVM's runtime is Apache 2.0 and Rhino is MPL 2.0.")
+rep('<span class="txt">Loading Java runtime…</span>', '<span class="txt">Loading the TeaVM engine…</span>')
 (root / "teavm.html").write_text(html, encoding="utf-8")
 print("wrote public/teavm.html (engine %s)" % ver)

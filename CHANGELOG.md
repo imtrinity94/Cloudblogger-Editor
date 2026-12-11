@@ -2,6 +2,12 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.2.1 — 2026-12-11
+
+### Fixed
+- TeaVM demo page: the footer and the first status line no longer mention CheerpJ or the Java runtime.
+- The `teavm-build` branch (TeaVM build output) no longer triggers Vercel preview deployments.
+
 ## 3.2.0 — 2026-12-11
 
 ### Added
