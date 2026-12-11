@@ -56,6 +56,13 @@ patches = [
     (R / "ThreadSafeHashSlotMap.java", "import java.util.concurrent.locks.StampedLock;",
      "import teashim.StampedLock;", 1),
     (out / "runner/vroconsole/Runner.java", "Thread.sleep(", "teashim.Shims.sleep(", 1),
+    # Reflective lookup at class load; only used for external array data, which scripts never set.
+    (R / "ScriptableObject.java",
+     """        try {
+            GET_ARRAY_LENGTH = ScriptableObject.class.getMethod("getExternalArrayLength");
+        } catch (NoSuchMethodException nsm) {
+            throw new RuntimeException(nsm);
+        }""", "        GET_ARRAY_LENGTH = null;", 1),
 ]
 
 failed = False
