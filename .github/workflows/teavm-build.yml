@@ -1,0 +1,56 @@
+# Experimental: compile Rhino 1.9.1 + the vroconsole runner to JavaScript with TeaVM.
+# Run by hand (Actions tab -> TeaVM engine build -> Run workflow) or on changes under engine/teavm/.
+# The output (engine.js + build log) is pushed to the teavm-build branch; main is never touched.
+name: TeaVM engine build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "engine/teavm/**"
+      - "engine/java/**"
+      - ".github/workflows/teavm-build.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Fetch Rhino 1.9.1 source
+        run: git clone -q --depth 1 --branch Rhino1_9_1_Release https://github.com/mozilla/rhino engine/teavm/rhino-src
+
+      - name: Compile with TeaVM
+        id: build
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mvn -B -ntp -f engine/teavm/pom.xml package 2>&1 | tee build.log
+
+      - name: Publish output to the teavm-build branch
+        if: always()
+        run: |
+          mkdir -p out
+          cp build.log out/ || true
+          cp -r engine/teavm/target/teavm/. out/ 2>/dev/null || true
+          ls -la out > out/files.txt
+          echo "result=${{ steps.build.outcome }} commit=${GITHUB_SHA}" > out/status.txt
+          cd out
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b teavm-build
+          git add -A
+          git commit -q -m "TeaVM build ${GITHUB_SHA::7}: ${{ steps.build.outcome }}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" teavm-build
