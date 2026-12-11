@@ -67,6 +67,12 @@ patches = [
             } catch (java.util.MissingResourceException mre) {""",
      """            String formatString = teashim.RhinoMessages.get(messageId);
             if (formatString == null) {""", 1),
+    # Rhino creates its interpreter and regex engine by class name (reflection); wire them directly.
+    (R / "Context.java", ': Kit.classOrNull("org.mozilla.javascript.optimizer.Codegen");', ": null;", 1),
+    (R / "Context.java", 'Kit.classOrNull("org.mozilla.javascript.Interpreter");', "Interpreter.class;", 1),
+    (R / "Context.java", "return (Evaluator) Kit.newInstanceOrNull(interpreterClass);", "return new Interpreter();", 1),
+    (R / "Context.java", "ScriptRuntime.loadOneServiceImplementation(RegExpLoader.class);",
+     "new org.mozilla.javascript.regexp.RegExpLoaderImpl();", 1),
     # Reflective lookup at class load; only used for external array data, which scripts never set.
     (R / "ScriptableObject.java",
      """        try {
@@ -75,6 +81,15 @@ patches = [
             throw new RuntimeException(nsm);
         }""", "        GET_ARRAY_LENGTH = null;", 1),
 ]
+
+import re
+def class_literals(path):
+    text = path.read_text(encoding="utf-8")
+    names = re.findall(r'Kit\.classOrNull\("((?:java\.lang|java\.util|java\.math|org\.mozilla\.javascript)\.[A-Za-z]+)"\)', text)
+    for n in set(names):
+        text = text.replace('Kit.classOrNull("%s")' % n, n + ".class")
+    path.write_text(text, encoding="utf-8")
+    return len(names)
 
 failed = False
 for path, old, new, count in patches:
@@ -86,6 +101,12 @@ for path, old, new, count in patches:
         continue
     path.write_text(text.replace(old, new), encoding="utf-8")
     print(f"patched {path.relative_to(out)} ({count}x)")
+
+n = class_literals(R / "ScriptRuntime.java")
+if n < 18:
+    print("PATCH MISMATCH ScriptRuntime class constants: only %d found" % n); failed = True
+else:
+    print("patched ScriptRuntime class constants (%dx)" % n)
 
 # Generate teashim/RhinoMessages.java from Rhino's English Messages.properties.
 def parse_properties(text):
