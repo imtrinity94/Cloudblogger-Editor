@@ -29,7 +29,10 @@ jobs:
           cache: maven
 
       - name: Fetch Rhino 1.9.1 source
-        run: git clone -q --depth 1 --branch Rhino1_9_1_Release https://github.com/mozilla/rhino engine/teavm/rhino-src
+        run: |
+          git clone -q --depth 1 --branch Rhino1_9_1_Release https://github.com/mozilla/rhino engine/teavm/rhino-src
+          # Build as plain classpath code: the module descriptor would switch javac to module mode.
+          find engine/teavm/rhino-src -name module-info.java -delete
 
       - name: Compile with TeaVM
         id: build
