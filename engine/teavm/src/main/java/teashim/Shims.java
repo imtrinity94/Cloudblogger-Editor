@@ -55,6 +55,15 @@ public final class Shims {
                 "Implementing Java interfaces from JavaScript is not supported in this engine");
     }
 
+    public static StackTraceElement[] interpreterFrames(Object[] interpreterStack) {
+        int n = interpreterStack == null ? 0 : interpreterStack.length;
+        StackTraceElement[] frames = new StackTraceElement[n];
+        for (int i = 0; i < n; i++) {
+            frames[i] = new StackTraceElement("org.mozilla.javascript.Interpreter", "interpretLoop", null, -1);
+        }
+        return frames;
+    }
+
     /** Thread.sleep: the caller already busy-waits until its deadline, so this only yields. */
     public static void sleep(long ms) throws InterruptedException { }
 }

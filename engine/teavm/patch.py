@@ -73,6 +73,12 @@ patches = [
     (R / "Context.java", "return (Evaluator) Kit.newInstanceOrNull(interpreterClass);", "return new Interpreter();", 1),
     (R / "Context.java", "ScriptRuntime.loadOneServiceImplementation(RegExpLoader.class);",
      "new org.mozilla.javascript.regexp.RegExpLoaderImpl();", 1),
+    # No jar manifest under TeaVM: report the version the real rhino-1.9.1.jar reports.
+    (R / "ImplementationVersion.java", 'versionString = "Rhino Snapshot";', 'versionString = "Rhino 1.9.1";', 1),
+    # Script stacks are found via Java stack frames of Interpreter.interpretLoop, which compiled
+    # JavaScript does not have; one placeholder frame per interpreter level gives the same result.
+    (R / "RhinoException.java", "StackTraceElement[] stack = getStackTrace();",
+     "StackTraceElement[] stack = teashim.Shims.interpreterFrames(interpreterStack);", 1),
     # Reflective lookup at class load; only used for external array data, which scripts never set.
     (R / "ScriptableObject.java",
      """        try {

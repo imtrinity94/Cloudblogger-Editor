@@ -25,9 +25,16 @@ const features = require("./features.js");
 function runBatch(jobs) {
     const tmp = path.join(require("os").tmpdir(), "vro-batch-" + process.pid + ".jsonl");
     fs.writeFileSync(tmp, jobs.map(j => JSON.stringify({ engine: j.engine, request: JSON.parse(j.request) })).join("\n"));
-    const dir = path.join(PUB, JSON.parse(fs.readFileSync(path.join(PUB, "engine/engines.json"), "utf8")).dir);
-    const out = execFileSync("java", ["-cp", path.join(dir, "launcher.jar"), "vroconsole.Launcher",
-        dir, "batch", tmp], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 26 });
+    let out;
+    if (process.env.CBE_TEAVM) {
+        // Experimental: CBE_TEAVM=<path to the TeaVM engine.js/.mjs> runs the same tests on the TeaVM build.
+        out = execFileSync("node", [path.join(__dirname, "../teavm/run-batch.mjs"), process.env.CBE_TEAVM, tmp],
+            { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 1 << 26 });
+    } else {
+        const dir = path.join(PUB, JSON.parse(fs.readFileSync(path.join(PUB, "engine/engines.json"), "utf8")).dir);
+        out = execFileSync("java", ["-cp", path.join(dir, "launcher.jar"), "vroconsole.Launcher",
+            dir, "batch", tmp], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 26 });
+    }
     fs.unlinkSync(tmp);
     return out.trim().split("\n").map(l => JSON.parse(l));
 }
