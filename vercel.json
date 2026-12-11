@@ -32,5 +32,12 @@
     "deploymentEnabled": {
       "teavm-build": false
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/teavm.html",
+      "destination": "/",
+      "permanent": false
+    }
+  ]
 }

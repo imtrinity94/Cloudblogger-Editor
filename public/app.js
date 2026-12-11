@@ -1,7 +1,8 @@
 /*
  * Cloudblogger Editor — vRO script console.
  *
- * Scripts run on real Rhino 1.9.1 (Orchestrator 9.1) inside CheerpJ's WebAssembly JVM.
+ * Scripts run on real Rhino 1.9.1 (Orchestrator 9.1): compiled to JavaScript with TeaVM on the main page
+ * (index.html), or inside CheerpJ's WebAssembly JVM on the Java engine page (cheerpj.html).
  * The page only builds a request (engine/request.js), calls
  * vroconsole.Launcher.run(engine, json) and renders the JSON it returns.
  */
@@ -92,7 +93,8 @@
     var mocksSource = "", profiles = null, defaultFixtureText = "";
     var launcher = null;
     var engineDir = "engines";
-    // Experimental TeaVM demo page (teavm.html): Rhino compiled to JavaScript, no CheerpJ.
+    // Main page (index.html): Rhino compiled to JavaScript with TeaVM, no CheerpJ. The Java engine
+    // page (cheerpj.html) runs the same editor on CheerpJ, for scripts that use Java classes or E4X.
     var TEAVM = window.CBE_TEAVM || null;
     var loadedEngines = {};
     var ENGINE_NAME = { "91x": "9.1 (Rhino 1.9.1)" };
@@ -162,7 +164,27 @@
         javaToggle.checked = !!state.javaNative;
         byId("javaField").hidden = false;
     }
-    javaToggle.addEventListener("change", function () { state.javaNative = javaToggle.checked; save(); });
+    javaToggle.addEventListener("change", function () {
+        if (TEAVM) {
+            // The TeaVM engine has no Java classes: open this script on the Java engine page instead.
+            javaToggle.checked = false;
+            openOnJavaPage();
+            return;
+        }
+        state.javaNative = javaToggle.checked; save();
+    });
+    // The Java engine page (CheerpJ), with the current script and inputs in the link.
+    var JAVA_PAGE = "cheerpj.html";
+    function b64url(s) {
+        return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+    function javaPageLink() {
+        var code = editor ? editor.getValue() : (state.code || "");
+        var ins = (state.inputs || []).filter(function (x) { return x && x.name; });
+        return JAVA_PAGE + "#java=1&title=" + encodeURIComponent((link && link.title) || "From the main editor") +
+            "&code=" + b64url(code) + (ins.length ? "&in=" + b64url(JSON.stringify(ins)) : "");
+    }
+    function openOnJavaPage() { window.open(javaPageLink(), "_blank", "noopener"); }
 
     // --------------------------------------------------------- inputs/outputs
 
@@ -557,7 +579,7 @@
             code: code,
             stubGlobals: stubGlobals,
             catalogLines: lines,
-            javaAccess: state.javaNative ? "native" : "none",
+            javaAccess: (state.javaNative && !TEAVM) ? "native" : "none",
             mocks: mocksSource,
             fixture: fixtureObject(),
             profile: profiles[engine],
@@ -881,7 +903,7 @@
 
     // ------------------------------------------------------------- info bar
 
-    var BANNER_KEY = TEAVM ? "cbe.teavmBannerHidden" : "cbe.bannerHidden";
+    var BANNER_KEY = TEAVM ? "cbe.mainBannerHidden" : "cbe.javaBannerHidden";
     try { if (localStorage.getItem(BANNER_KEY) === "1") document.body.classList.add("cbe-banner-hidden"); }
     catch (e) { /* ignore */ }
     byId("bannerClose").addEventListener("click", function () {
@@ -1086,7 +1108,7 @@
     }
     byId("engineRetry").addEventListener("click", function () { location.reload(); });
 
-    // TeaVM demo: the same request/response JSON, run synchronously by the compiled engine.
+    // TeaVM engine (main page): the same request/response JSON, run synchronously by the compiled engine.
     var NO_TEAVM = /"(java|javax|Packages|JavaImporter|JavaAdapter|XML|XMLList)" is not defined/;
     function teavmLauncher(mod) {
         return {
@@ -1100,7 +1122,7 @@
                         try {
                             var r = JSON.parse(text);
                             if (r.error && NO_TEAVM.test(r.error.message || "")) {
-                                r.error.message += " (Java classes and E4X are not available in the TeaVM demo engine)";
+                                r.error.message += " (Java classes and E4X need the Java engine page: tick Java access to open this script there, or go to /" + JAVA_PAGE + ")";
                                 text = JSON.stringify(r);
                             }
                         } catch (e) { /* engine text is passed on as it is */ }
@@ -1200,8 +1222,7 @@
         if (TEAVM) {
             var jt = byId("javaToggle");
             jt.checked = false;
-            jt.disabled = true;
-            byId("javaField").title = "Java classes are not available in the TeaVM demo engine";
+            byId("javaField").title = "This engine has no Java classes or E4X. Tick to open this script on the Java engine page (CheerpJ), which loads more slowly.";
         }
         defaultFixtureText = texts[2].replace(/\s+$/, "") + "\n";
     });

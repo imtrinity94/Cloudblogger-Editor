@@ -40,9 +40,9 @@ release tags `Rhino1_7R4_RELEASE`, `Rhino1_7_15_Release` and `Rhino1_9_1_Release
 licensed under the Mozilla Public License 2.0 (<https://www.mozilla.org/MPL/2.0/>).
 The source is used unmodified.
 
-## TeaVM (demo engine only)
+## TeaVM (main editor engine)
 
-`public/teavm/engine.js`, used only by the experimental `teavm.html` page, is Mozilla Rhino 1.9.1
+`public/teavm/engine.js`, used by the main editor page (`index.html`), is Mozilla Rhino 1.9.1
 (MPL 2.0, see above) and this project's runner compiled to JavaScript with
 [TeaVM](https://teavm.org) 0.17.1. The output contains TeaVM's Java class library emulation,
 Copyright Alexey Andreev and contributors, licensed under the Apache License 2.0

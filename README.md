@@ -6,7 +6,12 @@
 |---|---|---|
 | VCF Operations Orchestrator 9.1 | Mozilla Rhino **1.9.1** | ES6 mode, engine settings read from a real 9.1.2 server |
 
-Earlier versions emulated vRO with the browser's own JavaScript engine. That could never reproduce Rhino's behaviour (Java strings, `for each`, E4X, exactly which ES6+ syntax parses). The editor compiles the actual Rhino 1.9.1 release tag to Java 11 bytecode and runs it in [CheerpJ](https://cheerpj.com), a WebAssembly JVM. The page is fully static, so it hosts on Vercel and nothing is sent to a server. Versions up to 2.8.0 also ran 8.x (Rhino 1.7R4) and 9.0 (Rhino 1.7.15); 3.0.0 removed them.
+Earlier versions emulated vRO with the browser's own JavaScript engine. That could never reproduce Rhino's behaviour (Java strings, `for each`, E4X, exactly which ES6+ syntax parses). The editor compiles the actual Rhino 1.9.1 release tag and runs it in your browser, with two engines:
+
+- **Main editor** ([`/`](https://cloudblogger-editor.vercel.app/)): Rhino compiled to JavaScript with [TeaVM](https://teavm.org), served from this site. Ready in about a second. No Java classes or E4X.
+- **Java engine page** ([`/cheerpj.html`](https://cloudblogger-editor.vercel.app/cheerpj.html)): Rhino as Java 11 bytecode in [CheerpJ](https://cheerpj.com), a WebAssembly JVM. Takes 30 seconds or more to start, but runs everything, including Java classes (`java.*`, the Java access switch, Java collections) and E4X. On the main editor, ticking **Java access ↗** opens the current script there.
+
+The pages are fully static, so it hosts on Vercel and nothing is sent to a server. Versions up to 2.8.0 also ran 8.x (Rhino 1.7R4) and 9.0 (Rhino 1.7.15); 3.0.0 removed them.
 
 ## What behaves like Orchestrator
 
@@ -95,17 +100,17 @@ public/engines/v-<hash>/*.jar          rhino-1.9.1, runner-91x, launcher
 public/engine/                         mocks, default inventory, 9.1 profile, 9.1.2 global names, request builder
 engine/catalog/build-catalog.js        builds public/catalog/ from the modern-vroapi data
 public/catalog/                        API catalog: index, per-plug-in details, .d.ts, stubs.txt
-public/index.html, app.js, api.js      the console UI (Monaco editor, API Explorer)
+public/cheerpj.html, app.js, api.js    the console UI (Monaco editor, API Explorer), Java engine page
+public/index.html                      main page, generated from cheerpj.html by engine/teavm/make-page.py
 ```
 
 Version settings (language level, Rhino feature flags) live in [`public/engine/profiles.json`](public/engine/profiles.json). Add a profile there plus a `runner-<id>.jar` to support another Orchestrator release (e.g. 9.2).
 
-## Experimental: TeaVM engine (no CheerpJ)
+## TeaVM engine (main editor)
 
-[`teavm.html`](https://cloudblogger-editor.vercel.app/teavm.html) is the same editor running a
-second engine: Rhino 1.9.1 and the runner compiled to JavaScript with [TeaVM](https://teavm.org)
+The main page runs Rhino 1.9.1 and the runner compiled to JavaScript with [TeaVM](https://teavm.org)
 (Apache 2.0). It is served entirely from this site, so there is no Java runtime to download and it
-starts in about a second. It passes 123 of the 130 tests and 56 of the 58 checks against a real
+starts in about a second. The old `/teavm.html` address redirects to `/`. It passes 123 of the 130 tests and 56 of the 58 checks against a real
 9.1.1 server; the gaps are **Java classes** (`java.*`, the Java access switch, Java collections) and
 **E4X**, which need parts of Java that TeaVM does not have.
 
@@ -113,7 +118,8 @@ starts in about a second. It passes 123 of the 130 tests and 56 of the 58 checks
   GitHub and pushes `engine.js` and the build log to the `teavm-build` branch. Patches applied to
   Rhino for TeaVM are in `engine/teavm/patch.py`; stand-in classes are in `engine/teavm/src`.
 - Update the site: copy `engine.js` from the `teavm-build` branch to `public/teavm/engine.js`, then
-  run `python3 engine/teavm/make-page.py` to regenerate `public/teavm.html` from `index.html`.
+  run `python3 engine/teavm/make-page.py` to regenerate `public/index.html` from `cheerpj.html`.
+  Edit `cheerpj.html`, never `index.html`, and run the script after each change.
 - Test: `CBE_TEAVM=public/teavm/engine.js npm test` runs the normal test suite on the TeaVM engine.
 
 ## Changelog
@@ -124,7 +130,7 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 - Only the vCenter, REST and core classes listed above are simulated with data; other plug-in classes are stubs that return placeholders. Polyglot (Python, Node.js, PowerShell) actions aren't supported.
 - Mocked objects cover common properties and methods, not the full vSphere API.
-- The first visit downloads the CheerpJ Java 11 runtime and about 4 MB of engine jars, which takes around 30-40 seconds. The first run on each engine takes a few seconds while it warms up; later runs take under a second.
+- On the Java engine page, the first visit downloads the CheerpJ Java 11 runtime and about 4 MB of engine jars, which takes around 30-40 seconds. The first run on each engine takes a few seconds while it warms up; later runs take under a second.
 
 ## Licences
 
@@ -132,5 +138,6 @@ See [CHANGELOG.md](CHANGELOG.md).
 - Rhino: MPL 2.0. The jars are compiled unmodified from [mozilla/rhino](https://github.com/mozilla/rhino) tags `Rhino1_7R4_RELEASE`, `Rhino1_7_15_Release` and `Rhino1_9_1_Release` (core and E4X modules).
 - Parts of the mock library are adapted from Stefan Schnell's emulator, MIT: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - The API catalog is generated from [modern-vroapi](https://github.com/imtrinity94/modern-vroapi) data, MIT.
-- CheerpJ is loaded from Leaning Technologies' CDN under its [Community licence](https://cheerpj.com/licensing/) (free for personal and open-source projects).
+- TeaVM's class library (in `public/teavm/engine.js`): Apache 2.0.
+- On the Java engine page, CheerpJ is loaded from Leaning Technologies' CDN under its [Community licence](https://cheerpj.com/licensing/) (free for personal and open-source projects).
 - Not affiliated with Broadcom or VMware.

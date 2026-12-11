@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Cloudblogger Editor · TeaVM demo</title>
-    <meta name="description" content="Experimental: Rhino 1.9.1 compiled to JavaScript with TeaVM and served from this site, without CheerpJ.">
+    <title>Cloudblogger Editor · Java engine (CheerpJ)</title>
+    <meta name="description" content="Run VCF Orchestrator 9.1 JavaScript that uses Java classes or E4X on the real Rhino 1.9.1 engine, in a Java runtime in your browser (CheerpJ).">
     <link rel="preload" href="fonts/metropolis-400.woff" as="font" type="font/woff" crossorigin>
     <link rel="stylesheet" href="styles.css">
 </head>
@@ -15,7 +15,7 @@
             try {
                 var b = document.body;
                 if (localStorage.getItem("cbe.theme2") === "dark") b.setAttribute("cds-theme", "dark");
-                if (localStorage.getItem("cbe.teavmBannerHidden") === "1") b.classList.add("cbe-banner-hidden");
+                if (localStorage.getItem("cbe.javaBannerHidden") === "1") b.classList.add("cbe-banner-hidden");
                 var side = JSON.parse(localStorage.getItem("cbe.side2") || "null") || { hidden: true };
                 if (side.hidden) b.classList.add("cbe-side-hidden");
                 if (side.wide) b.classList.add("cbe-side-wide");
@@ -23,7 +23,7 @@
         })();
     </script>
     <div class="cbe-banner" id="banner">
-        Experimental engine: Rhino 1.9.1 compiled to JavaScript with TeaVM, served from this site with no Java runtime to download. Java classes (java.*) and E4X are not available here. <a href="./">Back to the main editor</a>
+        Java engine page: Rhino 1.9.1 in a full Java runtime (CheerpJ), for scripts that use Java classes (java.*, Packages, the Java access switch) or E4X. It takes longer to start. <a href="./">Main editor</a>
         <a href="https://github.com/imtrinity94/Cloudblogger-Editor" target="_blank" rel="noopener" title="View on GitHub">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>
         </a>
@@ -37,7 +37,7 @@
         <div class="cbe-brand"><span class="t1">Cloudblogger Editor</span><span class="t2">Orchestrator script runner</span></div>
         <span class="cbe-link-note" id="linkNote" hidden></span>
         <span class="cbe-spacer"></span>
-        <span class="cbe-status" id="engineStatus"><span class="dot"></span><span class="txt">Loading the TeaVM engine…</span></span>
+        <span class="cbe-status" id="engineStatus"><span class="dot"></span><span class="txt">Loading Java runtime…</span></span>
         <button class="cbe-retry" id="engineRetry" type="button" hidden>Retry</button>
         <button class="cbe-head-icon" id="themeBtn" title="Switch to dark theme" aria-label="Switch theme">
             <svg class="ico-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
@@ -177,9 +177,8 @@
                 <div class="cbe-tab-body" data-tab="about">
                     <div class="about">
                         <p><strong>This is not an emulator.</strong> Your script runs on the actual Mozilla Rhino build that Orchestrator 9.1 ships,
-                            <strong>1.9.1</strong>, compiled from the official release tag. On this demo page it is compiled to JavaScript with
-                            <a href="https://teavm.org" target="_blank" rel="noopener">TeaVM</a> and runs in your browser
-                            with no Java runtime; Java classes and E4X are not available here. Nothing is sent to a server.</p>
+                            <strong>1.9.1</strong>, compiled from the official release tag and executed in a
+                            WebAssembly JVM (<a href="https://cheerpj.com" target="_blank" rel="noopener">CheerpJ</a>) inside your browser. Nothing is sent to a server.</p>
                         <p>Orchestrator's own restrictions are applied on top:</p>
                         <ul>
                             <li>Language level: ES6 mode (200), so syntax support is decided by the real parser.</li>
@@ -207,7 +206,7 @@
                             <a href="https://github.com/StSchnell/Data-Center-Automation" target="_blank" rel="noopener">Stefan Schnell's VCF Automation emulator</a> (MIT).</p>
                         <p>Feature support measured on these engines: <a href="https://github.com/imtrinity94/Cloudblogger-Editor/blob/main/docs/feature-matrix.md" target="_blank" rel="noopener">feature matrix</a>.
                             Background: <a href="https://cloudblogger.co.in/2025/11/23/orchestrator-rhino-engine-8-x-vs-9-x-comprehensive-guide-to-modern-javascript-in-vro/" target="_blank" rel="noopener">Orchestrator Rhino Engine 8.x vs 9.x</a>.</p>
-                        <p class="muted">Not affiliated with Broadcom or VMware. This page uses no CheerpJ; TeaVM's runtime is Apache 2.0 and Rhino is MPL 2.0.</p>
+                        <p class="muted">Not affiliated with Broadcom or VMware. CheerpJ is used under its Community license; Rhino is MPL 2.0.</p>
                     </div>
                 </div>
             </section>
@@ -215,11 +214,11 @@
     </div>
 
     <!-- CheerpJ before Monaco's AMD loader, so it is not picked up as an AMD module. -->
+    <script src="https://cjrtnc.leaningtech.com/4.3/loader.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.js"></script>
     <script src="engine/request.js"></script>
     <script src="samples.js"></script>
     <script src="api.js"></script>
-    <script>window.CBE_TEAVM = { url: "./teavm/engine.js?v=5a6088befa5e" };</script>
     <script src="app.js"></script>
 </body>
 </html>

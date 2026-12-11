@@ -2,6 +2,16 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.3.0 — 2026-12-11
+
+### Changed
+- The TeaVM engine is now the main editor at `/`: ready in about a second, served from this site, nothing from leaningtech.com.
+- The CheerpJ editor moved to its own page, `/cheerpj.html` (the Java engine page), for scripts that use Java classes (`java.*`, `Packages`, the Java access switch, Java collections) or E4X.
+- On the main editor, ticking **Java access ↗** opens the current script and inputs on the Java engine page in a new tab. A script that fails because Java classes or E4X are missing says where to run it.
+- The old `/teavm.html` address redirects to `/`.
+- `engine/teavm/make-page.py` now generates `index.html` from `cheerpj.html`. Each page has its own "hide info bar" setting.
+- Embed mode (used by the VCF Orchestrator Guide) works on both pages; a host page picks the page for each sample.
+
 ## 3.2.1 — 2026-12-11
 
 ### Fixed
