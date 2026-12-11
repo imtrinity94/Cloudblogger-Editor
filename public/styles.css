@@ -477,7 +477,7 @@ body.cbe-embed .cbe-title { font-size: 18px; line-height: 36px; }
 @media (max-width: 1100px) { .cbe-side { width: 280px; } }
 @media (max-width: 860px) {
     .cbe-nav, .cbe-side, .cbe-side-rail { display: none; }
-    .cbe-banner { font-size: 12px; }
+    .cbe-banner { display: none; }
     .cbe-editor { padding: 8px; }
     .cbe-hint, .cbe-brand .t2 { display: none; }
 }

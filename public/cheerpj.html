@@ -14,6 +14,8 @@
         (function () {
             try {
                 var b = document.body;
+                // Runner inside the guide: hide the info bar and the rest of the chrome before the first paint.
+                if (/(^#|&)embed=1(&|$)/.test(location.hash)) b.classList.add("cbe-embed");
                 if (localStorage.getItem("cbe.theme2") === "dark") b.setAttribute("cds-theme", "dark");
                 if (localStorage.getItem("cbe.javaBannerHidden") === "1") b.classList.add("cbe-banner-hidden");
                 var side = JSON.parse(localStorage.getItem("cbe.side2") || "null") || { hidden: true };

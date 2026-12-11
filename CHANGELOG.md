@@ -2,6 +2,12 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.3.2 — 2026-12-11
+
+### Changed
+- The info bar at the top is hidden on small screens (860 px wide or less).
+- In the guide's runner (embed mode) the info bar and the other page chrome are hidden before the first paint, so they no longer flash while the page loads.
+
 ## 3.3.1 — 2026-12-11
 
 ### Fixed
