@@ -14,7 +14,7 @@
 
   <properties>
     <teavm.version>0.17.1</teavm.version>
-    <teavm.minify>false</teavm.minify>
+    <teavm.minify>true</teavm.minify>
     <rhino.src>${project.basedir}/rhino-src</rhino.src>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
