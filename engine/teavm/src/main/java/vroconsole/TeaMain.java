@@ -19,6 +19,21 @@ public final class TeaMain {
         return Runner.run(requestJson);
     }
 
+    /** Debug helper: plain Rhino eval with no runner and no error handling, so stack traces show. */
+    @JSExport
+    public static String evalRaw(String code) {
+        org.mozilla.javascript.Context cx = org.mozilla.javascript.Context.enter();
+        try {
+            cx.setInterpretedMode(true);
+            cx.setLanguageVersion(200);
+            org.mozilla.javascript.Scriptable scope = cx.initStandardObjects();
+            Object r = cx.evaluateString(scope, code, "raw", 1, null);
+            return org.mozilla.javascript.Context.toString(r);
+        } finally {
+            org.mozilla.javascript.Context.exit();
+        }
+    }
+
     @JSExport
     public static String engineVersion() {
         return "Rhino 1.9.1 (TeaVM)";

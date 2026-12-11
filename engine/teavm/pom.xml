@@ -14,6 +14,7 @@
 
   <properties>
     <teavm.version>0.17.1</teavm.version>
+    <teavm.minify>false</teavm.minify>
     <rhino.src>${project.basedir}/rhino-src</rhino.src>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
@@ -100,7 +101,7 @@
               <jsModuleType>ES2015</jsModuleType>
               <targetDirectory>${project.build.directory}/teavm</targetDirectory>
               <targetFileName>engine.js</targetFileName>
-              <minifying>true</minifying>
+              <minifying>${teavm.minify}</minifying>
               <optimizationLevel>ADVANCED</optimizationLevel>
               <!-- Report every class/method TeaVM can't provide instead of stopping at the first one. -->
               <stopOnErrors>false</stopOnErrors>
