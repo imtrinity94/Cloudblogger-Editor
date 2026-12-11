@@ -1104,7 +1104,9 @@
             }, STALL_MS);
         }
         arm();
-        return promise.then(function (v) { clearTimeout(t); return v; }, function (e) { clearTimeout(t); throw e; });
+        // Promise.resolve first: CheerpJ's own thenables (e.g. lib.vroconsole.Launcher) don't chain like real
+        // promises, so calling their then() directly lost the value (3.3.1).
+        return Promise.resolve(promise).then(function (v) { clearTimeout(t); return v; }, function (e) { clearTimeout(t); throw e; });
     }
     byId("engineRetry").addEventListener("click", function () { location.reload(); });
 

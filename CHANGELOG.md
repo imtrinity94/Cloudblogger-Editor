@@ -2,6 +2,11 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.3.1 — 2026-12-11
+
+### Fixed
+- Java engine page (CheerpJ): start-up failed with "Cannot read properties of undefined (reading 'setBaseDir')". The current CheerpJ 4.3 runtime from leaningtech.com returns its own promise-like objects whose `then()` doesn't chain, so the start-up watchdog lost the Launcher class. The watchdog now wraps every step in a real Promise. The 3.2.1 page failed the same way, so this came from the runtime, not from the page move.
+
 ## 3.3.0 — 2026-12-11
 
 ### Changed
