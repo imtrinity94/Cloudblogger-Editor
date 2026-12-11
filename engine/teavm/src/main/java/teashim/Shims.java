@@ -46,6 +46,10 @@ public final class Shims {
         return c.getSuperclass();
     }
 
+    public static Type[] genericInterfaces(Class<?> c) {
+        return c.getInterfaces();
+    }
+
     public static Class<?> proxyClass(ClassLoader loader, Class<?>[] interfaces) {
         throw new UnsupportedOperationException(
                 "Implementing Java interfaces from JavaScript is not supported in this engine");

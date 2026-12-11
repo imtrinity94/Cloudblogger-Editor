@@ -42,6 +42,8 @@ patches = [
     (R / "regexp/UnicodeProperties.java", "Character.UnicodeScript", "teashim.UnicodeScript", 4),
     (R / "lc/type/impl/factory/FactoryBase.java", "type.getGenericSuperclass()",
      "teashim.Shims.genericSuperclass(type)", 1),
+    (R / "lc/type/impl/factory/FactoryBase.java", "type.getGenericInterfaces()",
+     "teashim.Shims.genericInterfaces(type)", 1),
     (R / "InterfaceAdapter.java", "Proxy.getProxyClass(loader, interfaces)",
      "teashim.Shims.proxyClass(loader, interfaces)", 1),
     (R / "JavaMembers.java", "new AllPermission()", "null", 1),
