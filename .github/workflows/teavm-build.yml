@@ -34,6 +34,9 @@ jobs:
           # Build as plain classpath code: the module descriptor would switch javac to module mode.
           find engine/teavm/rhino-src -name module-info.java -delete
 
+      - name: Patch sources for TeaVM
+        run: python3 engine/teavm/patch.py
+
       - name: Compile with TeaVM
         id: build
         continue-on-error: true

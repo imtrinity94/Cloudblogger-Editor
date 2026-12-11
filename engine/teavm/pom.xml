@@ -46,8 +46,9 @@
             <goals><goal>add-source</goal></goals>
             <configuration>
               <sources>
-                <source>${project.basedir}/../java</source>
-                <source>${rhino.src}/rhino/src/main/java</source>
+                <!-- Copies with TeaVM patches applied: see patch.py -->
+                <source>${project.basedir}/patched/runner</source>
+                <source>${project.basedir}/patched/rhino</source>
               </sources>
             </configuration>
           </execution>
