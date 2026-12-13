@@ -2,6 +2,22 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.8.0 — 2026-12-13
+
+### Changed
+- **New look, shared with VCFA Ledger and vRO Peekage.** The editor now uses the same house style as your other tools, with **purple** as its colour (Ledger is green, Peekage orange):
+  - Warm "paper" background, white cards with 12px corners, a warm 1px border and a soft shadow.
+  - **IBM Plex Sans** for the interface and **IBM Plex Mono** for code and the log (SIL Open Font License 1.1, served from this site), replacing Inter and JetBrains Mono.
+  - A light top bar: a purple `</>` logo mark, the name, a version chip, and the status and theme toggle as round pills.
+  - Sentence-case pill buttons with icons (**Run**, **Inputs**, **Enlarge**), pill tabs with the active one filled in purple, bordered rounded fields and selects, and soft chips for the run state.
+  - The left script list marks the open script with a lilac row and a purple edge bar.
+  - The code editor gets matching light and dark themes, and the log is a cool dark console in both themes.
+- Plainer labels: **Runtime** (was Runtime Environment), the **Result** tab (was Result / Inputs) and **Add input** (was Add new input). The document icon before the script name is gone.
+- On small screens the title row wraps, so the run state is no longer cut off.
+
+### Removed
+- The Inter and JetBrains Mono font files; `THIRD_PARTY_NOTICES.md` now lists IBM Plex.
+
 ## 3.7.0 — 2026-12-13
 
 ### Changed

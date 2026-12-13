@@ -216,7 +216,7 @@
         var b = byId("inputsBtn");
         var n = state.inputs.length;
         b.hidden = n === 0;
-        b.textContent = "Inputs (" + n + ")";
+        (b.querySelector(".lbl") || b).textContent = "Inputs (" + n + ")";
         byId("sideTabInputs").textContent = n ? "Inputs (" + n + ")" : "Inputs";
         b.classList.toggle("cbe-shake", n > 0 && inputsSeen !== inputsKey());
     }
@@ -923,11 +923,46 @@
     byId("zoomReset").addEventListener("click", function () { setZoom(ZOOM_DEFAULT); });
     setZoom(editorZoom);
 
+    // Monaco themes matching the page palette (3.8.0): white or near-black page, purple accents.
+    var monacoThemesReady = false;
+    function monacoTheme() {
+        if (window.monaco && !monacoThemesReady) {
+            monacoThemesReady = true;
+            monaco.editor.defineTheme("cbe-light", {
+                base: "vs", inherit: true, rules: [],
+                colors: {
+                    "editor.background": "#ffffff",
+                    "editorLineNumber.foreground": "#a19c90",
+                    "editorLineNumber.activeForeground": "#5b3fa0",
+                    "editor.lineHighlightBackground": "#f7f5fb",
+                    "editor.lineHighlightBorder": "#00000000",
+                    "editor.selectionBackground": "#ddd3f3",
+                    "editorCursor.foreground": "#5b3fa0",
+                    "editorIndentGuide.background1": "#ece9e1"
+                }
+            });
+            monaco.editor.defineTheme("cbe-dark", {
+                base: "vs-dark", inherit: true, rules: [],
+                colors: {
+                    "editor.background": "#18171c",
+                    "editorLineNumber.foreground": "#5f5a6b",
+                    "editorLineNumber.activeForeground": "#b7a1f0",
+                    "editor.lineHighlightBackground": "#201e26",
+                    "editor.lineHighlightBorder": "#00000000",
+                    "editor.selectionBackground": "#3d3260",
+                    "editorCursor.foreground": "#b7a1f0",
+                    "editorIndentGuide.background1": "#2e2b36"
+                }
+            });
+        }
+        return isDark() ? "cbe-dark" : "cbe-light";
+    }
+
     function setTheme(dark) {
         darkMode = dark;
         document.body.setAttribute("cds-theme", dark ? "dark" : "light");
         themeBtn.title = dark ? "Switch to light theme" : "Switch to dark theme";
-        if (window.monaco) monaco.editor.setTheme(dark ? "vs-dark" : "vs");
+        if (window.monaco) monaco.editor.setTheme(monacoTheme());
         try { localStorage.setItem("cbe.theme2", dark ? "dark" : "light"); } catch (e) { /* ignore */ }
     }
     themeBtn.addEventListener("click", function () { setTheme(!darkMode); });
@@ -1031,10 +1066,10 @@
                 editor = monaco.editor.create(byId("editor"), {
                     value: initial,
                     language: "javascript",
-                    theme: isDark() ? "vs-dark" : "vs",
+                    theme: monacoTheme(),
                     automaticLayout: true,
-                    // JetBrains Mono (served from this site); size from the zoom buttons (default 13px).
-                    fontFamily: "'JetBrains Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace",
+                    // IBM Plex Mono (served from this site); size from the zoom buttons (default 13px).
+                    fontFamily: "'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace",
                     fontSize: editorZoom,
                     lineHeight: Math.round(editorZoom * 1.4),
                     minimap: { enabled: false },
@@ -1069,9 +1104,9 @@
         fixtureEditor = monaco.editor.create(byId("fixtureEditor"), {
             value: state.fixtureText || defaultFixtureText,
             language: "json",
-            theme: isDark() ? "vs-dark" : "vs",
+            theme: monacoTheme(),
             automaticLayout: true,
-            fontFamily: "'JetBrains Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace",
+            fontFamily: "'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace",
             fontSize: editorZoom,
             minimap: { enabled: false },
             scrollBeyondLastLine: false,

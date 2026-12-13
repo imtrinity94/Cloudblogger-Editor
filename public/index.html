@@ -36,8 +36,8 @@
     </div>
 
     <header class="cbe-header">
-        <img class="logo" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%2334D399' d='M18 0C8.06 0 0 8.06 0 18s8.06 18 18 18 18-8.06 18-18S27.94 0 18 0zm0 33c-8.271 0-15-6.729-15-15S9.729 3 18 3s15 6.729 15 15-6.729 15-15 15z'/%3E%3C/svg%3E">
-        <div class="cbe-brand"><span class="t1">Cloudblogger Editor</span><span class="t2">Orchestrator script runner</span></div>
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M12.5 10.5L8 16l4.5 5.5M19.5 10.5L24 16l-4.5 5.5M17.2 9.5l-2.4 13" fill="none" stroke="var(--on-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="cbe-brand"><span class="t1">Cloudblogger Editor</span><span class="cbe-chip mono" id="appVersion">v3.8.0</span><span class="t2">Orchestrator script runner</span></div>
         <span class="cbe-link-note" id="linkNote" hidden></span>
         <span class="cbe-spacer"></span>
         <span class="cbe-status" id="engineStatus"><span class="dot"></span><span class="txt">Loading the engine…</span></span>
@@ -55,11 +55,10 @@
 
         <div class="cbe-editor">
             <div class="cbe-titlebar">
-                <svg class="cbe-title-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z M14 3v5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 7v14h11" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
                 <h1 class="cbe-title" id="scriptTitle">Script</h1>
-                <button class="cbe-btn link" id="runBtn" disabled title="Run (Ctrl+Enter)">Run</button>
-                <button class="cbe-btn link cbe-inputs-btn" id="inputsBtn" hidden title="This script takes inputs: show them in the Properties pane">Inputs</button>
-                <button class="cbe-btn link" id="enlargeBtn" title="Enlarge to full screen (Esc to exit)" aria-pressed="false"><span class="lbl">Enlarge</span></button>
+                <button class="cbe-btn primary" id="runBtn" disabled title="Run (Ctrl+Enter)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7-4.5z" fill="currentColor"/></svg>Run</button>
+                <button class="cbe-btn link cbe-inputs-btn" id="inputsBtn" hidden title="This script takes inputs: show them in the Properties pane"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10.5" cy="4.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5.5" cy="11.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="lbl">Inputs</span></button>
+                <button class="cbe-btn link" id="enlargeBtn" title="Enlarge to full screen (Esc to exit)" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Enlarge</span></button>
                 <span class="cbe-state" id="runState" hidden></span>
                 <span class="cbe-spacer"></span>
                 <span class="cbe-hint">Ctrl+Enter to run</span>
@@ -71,7 +70,7 @@
             <div class="cbe-work">
                 <div class="cbe-code">
                     <div class="cbe-runtime">
-                        <label class="cbe-label" for="runtimeSel">Runtime Environment</label>
+                        <label class="cbe-label" for="runtimeSel">Runtime</label>
                         <select class="cbe-select" id="runtimeSel" title="VCF Operations Orchestrator 9.1 (engine settings read from a 9.1.2 server)">
                             <option>JavaScript (Rhino 1.9.1)</option>
                         </select>
@@ -123,7 +122,7 @@
                             <h4 class="cbe-h4">Inputs</h4>
                             <p class="cbe-sub">name = JavaScript expression; the mocks are in scope</p>
                             <div id="inputs"></div>
-                            <button class="cbe-btn primary sm" id="addInput">Add new input</button>
+                            <button class="cbe-btn primary sm" id="addInput">Add input</button>
                         </div>
                     </section>
                 </aside>
@@ -133,7 +132,7 @@
 
             <section class="cbe-panel" id="panel">
                 <div class="cbe-tabs tabs" role="tablist">
-                    <button class="cbe-tab" role="tab" data-tab="result">Result / Inputs</button>
+                    <button class="cbe-tab" role="tab" data-tab="result">Result</button>
                     <button class="cbe-tab active" role="tab" data-tab="output">Logs</button>
                     <button class="cbe-tab" role="tab" data-tab="mocks">Mocks</button>
                     <button class="cbe-tab" role="tab" data-tab="api">API</button>
