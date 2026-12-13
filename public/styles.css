@@ -4,17 +4,18 @@
  * Light is the default; body[cds-theme="dark"] is the dark palette.
  */
 
-/* Metropolis (public domain, from @clr/ui, MIT). */
-@font-face { font-family: Metropolis; font-weight: 200; font-style: normal; font-display: swap; src: url(fonts/metropolis-200.woff) format("woff"); }
-@font-face { font-family: Metropolis; font-weight: 400; font-style: normal; font-display: swap; src: url(fonts/metropolis-400.woff) format("woff"); }
-@font-face { font-family: Metropolis; font-weight: 500; font-style: normal; font-display: swap; src: url(fonts/metropolis-500.woff) format("woff"); }
-@font-face { font-family: Metropolis; font-weight: 600; font-style: normal; font-display: swap; src: url(fonts/metropolis-600.woff) format("woff"); }
+/* Inter and JetBrains Mono (SIL Open Font License 1.1), served from this site. */
+@font-face { font-family: Inter; font-weight: 400; font-style: normal; font-display: swap; src: url(fonts/inter-400.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-weight: 500; font-style: normal; font-display: swap; src: url(fonts/inter-500.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-weight: 600; font-style: normal; font-display: swap; src: url(fonts/inter-600.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-style: normal; font-display: swap; src: url(fonts/jetbrains-mono-400.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 600; font-style: normal; font-display: swap; src: url(fonts/jetbrains-mono-600.woff2) format("woff2"); }
 
 :root {
     --card-shadow: 0 1px 3px rgba(28, 25, 23, 0.12), 0 1px 1px rgba(28, 25, 23, 0.06);
-    --sans: Metropolis, "Avenir Next", "Helvetica Neue", Arial, sans-serif;
-    --mono: Consolas, "Courier New", monospace;
-    --log-mono: monospace;
+    --sans: Inter, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Menlo, monospace;
+    --log-mono: var(--mono);
 
     --bg: #fafaf9;
     --surface: #ffffff;
@@ -367,7 +368,7 @@ body.cbe-side-hidden .cbe-side-rail:not([hidden]) { display: flex; }
     --lvl-err: #f87171;
     flex: 1; display: flex; min-height: 0;
     background: var(--log-bg); color: var(--log-fg);
-    font: 14px/20px var(--log-mono); letter-spacing: -0.1px;
+    font: 13px/20px var(--log-mono); letter-spacing: 0;
 }
 #output .empty { padding: 12px; color: var(--log-ts); }
 .run-col { flex: 1; min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--log-line); }

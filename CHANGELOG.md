@@ -2,6 +2,15 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.7.0 — 2026-12-13
+
+### Changed
+- **New fonts.** The interface uses **Inter** instead of Metropolis (Clarity's typeface), and the code editor and log use **JetBrains Mono** instead of Consolas. Both are open source (SIL Open Font License 1.1) and are served from this site (`public/fonts/`, about 115 KB in all). The log text is 13px, since JetBrains Mono is a little wider.
+- The engine diagnostics page (`debug.html`) uses the new colours and a system monospace font.
+
+### Removed
+- The Metropolis font files and their notice; `THIRD_PARTY_NOTICES.md` now lists Inter and JetBrains Mono.
+
 ## 3.6.0 — 2026-12-13
 
 ### Changed

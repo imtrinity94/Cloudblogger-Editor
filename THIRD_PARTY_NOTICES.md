@@ -55,7 +55,11 @@ at build time to replace JDK features TeaVM does not provide; see `engine/teavm/
 data files of <https://github.com/imtrinity94/modern-vroapi> (published at
 <https://modernvroapi.in>), MIT License, Copyright (c) 2026 Mayank Goyal.
 
-## Metropolis (font)
+## Inter and JetBrains Mono (fonts)
 
-`public/fonts/metropolis-*.woff` are the Metropolis faces (by Chris Simpson) embedded in Clarity's
-`@clr/ui` 17.0.0 stylesheet, distributed under the MIT License. Metropolis itself is free for any use.
+`public/fonts/inter-*.woff2` are [Inter](https://github.com/rsms/inter), Copyright 2016 The Inter
+Project Authors, and `public/fonts/jetbrains-mono-*.woff2` are
+[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), Copyright 2020 The JetBrains Mono
+Project Authors. Both are licensed under the SIL Open Font License, Version 1.1; the licence texts are
+in `public/fonts/LICENSE-Inter.txt` and `public/fonts/LICENSE-JetBrainsMono.txt`. The files are the
+Latin subsets packaged by Fontsource (`@fontsource/inter` 5.3.2, `@fontsource/jetbrains-mono` 5.3.1).

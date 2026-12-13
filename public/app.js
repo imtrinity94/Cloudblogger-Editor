@@ -1033,8 +1033,8 @@
                     language: "javascript",
                     theme: isDark() ? "vs-dark" : "vs",
                     automaticLayout: true,
-                    // Consolas as in Orchestrator; size from the zoom buttons (default 13px).
-                    fontFamily: "Consolas, 'Courier New', monospace",
+                    // JetBrains Mono (served from this site); size from the zoom buttons (default 13px).
+                    fontFamily: "'JetBrains Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace",
                     fontSize: editorZoom,
                     lineHeight: Math.round(editorZoom * 1.4),
                     minimap: { enabled: false },
@@ -1071,7 +1071,7 @@
             language: "json",
             theme: isDark() ? "vs-dark" : "vs",
             automaticLayout: true,
-            fontFamily: "Consolas, Monaco, 'Courier New', monospace",
+            fontFamily: "'JetBrains Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace",
             fontSize: editorZoom,
             minimap: { enabled: false },
             scrollBeyondLastLine: false,
