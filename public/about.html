@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>About · Cloudblogger Editor</title>
+    <meta name="description" content="What Cloudblogger Editor does exactly like a real VCF Operations Orchestrator 9.1 server, what it only simulates, and what it cannot do.">
+    <link rel="preload" href="fonts/plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        body { display: block; overflow: auto; }
+        .ab-wrap { max-width: 1040px; margin: 0 auto; padding: 32px 20px 56px; }
+        .ab-hero h1 { margin: 0 0 10px; font: 700 30px/1.2 var(--sans); letter-spacing: -0.4px; color: var(--title); }
+        .ab-hero p { margin: 0; max-width: 760px; font-size: 16px; line-height: 1.6; color: var(--text-2); }
+        .ab-hero .cta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+        a.cbe-btn { text-decoration: none; }
+
+        .ab-key { display: flex; gap: 8px; flex-wrap: wrap; margin: 26px 0 6px; }
+        .ab-sec { margin-top: 34px; }
+        .ab-sec > h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font: 700 20px/1.3 var(--sans); color: var(--title); }
+        .ab-sec > p.lead { margin: 0 0 14px; color: var(--text-2); max-width: 780px; line-height: 1.55; }
+
+        .ab-badge { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; font: 700 14px/1 var(--sans); flex: none; }
+        .ab-yes .ab-badge, .ab-badge.yes { background: var(--ok-tint); color: var(--ok); }
+        .ab-sim .ab-badge, .ab-badge.sim { background: #fff4e0; color: var(--warn); }
+        .ab-no .ab-badge, .ab-badge.no { background: var(--err-tint); color: var(--err); }
+        body[cds-theme="dark"] .ab-sim .ab-badge, body[cds-theme="dark"] .ab-badge.sim { background: #3a2a0c; }
+
+        .ab-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .ab-card {
+            background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+            box-shadow: var(--card-shadow); padding: 16px 18px;
+        }
+        .ab-card h3 { margin: 0 0 6px; font: 600 15px/1.35 var(--sans); color: var(--text-strong); }
+        .ab-card p, .ab-card li { margin: 0; color: var(--text-2); font-size: 14px; line-height: 1.55; }
+        .ab-card ul { margin: 6px 0 0; padding-left: 18px; }
+        .ab-card li + li { margin-top: 3px; }
+        .ab-yes .ab-card { border-left: 3px solid var(--ok); }
+        .ab-sim .ab-card { border-left: 3px solid var(--warn); }
+        .ab-no .ab-card { border-left: 3px solid var(--err); }
+
+        .ab-table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--card-shadow); font-size: 14px; }
+        .ab-table th, .ab-table td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+        .ab-table th { background: var(--surface-2); color: var(--muted); font: 600 11px/16px var(--sans); letter-spacing: 0.6px; text-transform: uppercase; }
+        .ab-table tr:last-child td { border-bottom: 0; }
+        .ab-table td:first-child { color: var(--text-2); width: 30%; }
+        .ab-table .ok { color: var(--ok); font-weight: 500; }
+        .ab-table .no { color: var(--err); font-weight: 500; }
+
+        .ab-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .ab-foot { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.6; }
+        .ab-foot a { color: var(--accent); }
+        @media (max-width: 760px) {
+            .ab-grid, .ab-two { grid-template-columns: 1fr; }
+            .ab-hero h1 { font-size: 24px; }
+            .ab-table td:first-child { width: auto; }
+            .cbe-header > .cbe-btn, .cbe-brand .brand-version { display: none; }
+        }
+    </style>
+</head>
+<body cds-theme="light">
+    <script>
+        (function () {
+            try { if (localStorage.getItem("cbe.theme2") === "dark") document.body.setAttribute("cds-theme", "dark"); } catch (e) { /* storage blocked */ }
+        })();
+    </script>
+
+    <header class="cbe-header">
+        <svg class="logo" width="30" height="30" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="8" y="12" width="48" height="40" rx="5" fill="var(--brand-fg)"/><path d="M8 21h48" stroke="var(--bg)" stroke-width="2.5" opacity=".35"/><path d="M17 30l7 5.5-7 5.5" stroke="var(--brand-amber)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M29 41h14M17 47h8" stroke="var(--bg)" stroke-width="3" stroke-linecap="round" opacity=".55"/></svg>
+        <a class="cbe-brand" href="./" style="text-decoration: none;"><span class="brand-name"><b>Cloudblogger</b> Editor</span><span class="brand-version">v3.9.0</span></a>
+        <span class="cbe-spacer"></span>
+        <a class="cbe-btn primary sm" href="./">Open the editor</a>
+        <button class="cbe-head-icon" id="themeBtn" title="Switch theme" aria-label="Switch theme">
+            <svg class="ico-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+            <svg class="ico-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </button>
+    </header>
+
+    <main class="ab-wrap">
+        <section class="ab-hero">
+            <h1>What the editor does, and what it doesn't</h1>
+            <p>Cloudblogger Editor runs your Orchestrator JavaScript on the real <strong>Rhino 1.9.1</strong> engine that VCF Operations Orchestrator 9.1 uses,
+                with the engine settings read from a real 9.1.2 server. The <em>language</em> behaves like the server. The <em>things your script talks to</em>
+                (vCenter, REST hosts, plug-ins) are simulated with a small fake inventory. Use it to write, learn and test script logic; use a real
+                Orchestrator to test against real systems.</p>
+            <div class="cta">
+                <a class="cbe-btn primary" href="./">Open the editor</a>
+                <a class="cbe-btn" href="https://github.com/imtrinity94/Cloudblogger-Editor/blob/main/docs/feature-matrix.md" target="_blank" rel="noopener">Measured feature matrix</a>
+            </div>
+            <div class="ab-key">
+                <span class="cbe-chip"><span class="ab-badge yes" style="width:18px;height:18px;font-size:11px;margin-right:6px;">✓</span>Same as a real server</span>
+                <span class="cbe-chip"><span class="ab-badge sim" style="width:18px;height:18px;font-size:11px;margin-right:6px;">~</span>Simulated</span>
+                <span class="cbe-chip"><span class="ab-badge no" style="width:18px;height:18px;font-size:11px;margin-right:6px;">✕</span>Not possible here</span>
+            </div>
+        </section>
+
+        <section class="ab-sec ab-yes">
+            <h2><span class="ab-badge">✓</span>Same as a real 9.1 server</h2>
+            <p class="lead">These come from the real engine and the server's own settings, and are checked against a live Orchestrator 9.1.1.</p>
+            <div class="ab-grid">
+                <div class="ab-card">
+                    <h3>The JavaScript language</h3>
+                    <p>Syntax and built-ins come from the real Rhino 1.9.1 parser and runtime, at the server's language level. All 58 language checks give the same
+                        result as a real 9.1.1 server: arrow functions, <code>let</code>/<code>const</code>, template literals, destructuring and <code>?.</code> work;
+                        <code>class</code>, spread in a function call and <code>async</code> fail with the server's own error.</p>
+                </div>
+                <div class="ab-card">
+                    <h3>Scripts run like an action</h3>
+                    <p>Your script is wrapped in a function, as Orchestrator does for an action: <code>return</code> gives the result and the Inputs pane
+                        supplies the parameters. The Result tab shows the value and its type.</p>
+                </div>
+                <div class="ab-card">
+                    <h3>The server's engine settings</h3>
+                    <ul>
+                        <li>Interpreted mode, stack depth 1500, and the same Rhino feature switches (so no <code>Intl</code>, no <code>console</code>).</li>
+                        <li>Java objects hide <code>getClass()</code>; Java lists and maps become arrays and <code>Properties</code>.</li>
+                        <li><code>JSON.stringify</code> survives circular references like the server's SafeJSON.</li>
+                        <li><code>File</code> access follows the server's <code>js-io-rights.conf</code> rules.</li>
+                    </ul>
+                </div>
+                <div class="ab-card">
+                    <h3>Errors and logs</h3>
+                    <p>Error messages and line numbers come straight from Rhino, labelled the way Orchestrator labels an action
+                        (<code>Dynamic Script Module name : myAction#3</code>). <code>System.log</code>, <code>debug</code>, <code>warn</code>,
+                        <code>error</code> and <code>Server.log</code> lines read like the server's log. <code>System</code> formatting and path helpers
+                        return exactly what a 9.1.1 server returns.</p>
+                </div>
+                <div class="ab-card">
+                    <h3>Known Orchestrator gotchas</h3>
+                    <p>The vCenter array trap (assigning <code>[]</code> to <code>spec.deviceChange</code> and then filling it loses the items) happens here too,
+                        and returning an XML object or a function is flagged, because Orchestrator can't pass those between workflow elements.</p>
+                </div>
+                <div class="ab-card">
+                    <h3>Java classes and E4X (Java engine page)</h3>
+                    <p>On the <a href="cheerpj.html">Java engine page</a>, <code>java.util.*</code>, the server's <em>allow-native-object</em> switch
+                        (the <strong>Java access</strong> checkbox) and E4X XML literals behave as on the server. The main editor doesn't have these: see below.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="ab-sec ab-sim">
+            <h2><span class="ab-badge">~</span>Simulated, not real</h2>
+            <p class="lead">These exist so a script can run end to end. They return believable data from a fake inventory, never real results.</p>
+            <div class="ab-grid">
+                <div class="ab-card">
+                    <h3>vCenter, REST and core classes</h3>
+                    <p>Hand-written mocks of <code>VcPlugin</code> (VMs, hosts, clusters, datastores, networks, power operations, reconfigure, snapshots, tasks),
+                        <code>RESTHost</code>/<code>RESTRequest</code>, <code>Server</code>, <code>Properties</code>, <code>LockingSystem</code>, <code>URL</code>
+                        and more. They read the editable JSON inventory in the <strong>Mocks</strong> tab.</p>
+                </div>
+                <div class="ab-card">
+                    <h3>Every other plug-in class: stubs</h3>
+                    <p>About 6,260 classes from 13 plug-ins (from modernvroapi.in) exist so scripts don't fail, but they're stubs: methods log a
+                        <code>[stub] Class.method() → Type</code> line and return a placeholder (<code>""</code>, <code>0</code>, <code>[]</code>, <code>null</code>
+                        or an empty object of the right type).</p>
+                </div>
+                <div class="ab-card">
+                    <h3>Configuration and resource elements</h3>
+                    <p>Available through <code>Server</code>, but they're the sample ones in the Mocks tab, not the elements on your server.</p>
+                </div>
+                <div class="ab-card">
+                    <h3>Files</h3>
+                    <p><code>File</code>, <code>FileReader</code>, <code>FileWriter</code> and <code>ZipWriter</code> use an in-memory file system that is
+                        empty at the start of every run and gone at the end.</p>
+                </div>
+                <div class="ab-card">
+                    <h3>Actions you call</h3>
+                    <p><code>System.getModule("…").myAction()</code> calls mocked actions defined in the inventory, not the actions in your server's library.</p>
+                </div>
+                <div class="ab-card">
+                    <h3>Timing</h3>
+                    <p>A runaway script is stopped after 15 seconds. <code>System.sleep</code> waits for real, but run times here say nothing about
+                        performance on a server.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="ab-sec ab-no">
+            <h2><span class="ab-badge">✕</span>Not possible here</h2>
+            <p class="lead">Use a real Orchestrator (a lab is ideal) for these.</p>
+            <div class="ab-grid">
+                <div class="ab-card">
+                    <h3>Talking to real systems</h3>
+                    <p>Nothing connects to real infrastructure: no vCenter, REST host, database, SSH host, Active Directory or other plug-in endpoint.
+                        Your script never leaves your browser.</p>
+                </div>
+                <div class="ab-card">
+                    <h3>Workflows</h3>
+                    <p>Only action-style scripts run. There is no workflow schema: no chained scriptable tasks, attribute bindings, decisions, loops,
+                        error handlers, user interactions, waiting events or sub-workflows.</p>
+                </div>
+                <div class="ab-card">
+                    <h3>Polyglot actions</h3>
+                    <p>Python, Node.js and PowerShell actions, and action environments, are not supported. JavaScript only.</p>
+                </div>
+                <div class="ab-card">
+                    <h3>Your server's content</h3>
+                    <p>No packages, imports, your actions, configuration elements, resource elements, inventory, permissions or policies.
+                        Only the sample inventory you edit in the Mocks tab.</p>
+                </div>
+                <div class="ab-card">
+                    <h3>Java classes and E4X on the main editor</h3>
+                    <p>The main editor's engine is compiled to JavaScript, so <code>java.*</code>, the Java access switch, Java collections and E4X aren't
+                        there. Tick <strong>Java access</strong> to open the script on the Java engine page, which has them.</p>
+                </div>
+                <div class="ab-card">
+                    <h3>Some plug-ins and 8.x</h3>
+                    <p>AWS, F5 and Avi plug-in classes aren't in the API catalog yet. The engine matches Orchestrator 9.1 only; 8.x servers use an older
+                        Rhino and reject some syntax that works here (the editor marks it), so keep ES5.1 for packages that must run on 8.x.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="ab-sec">
+            <h2>Two engines</h2>
+            <p class="lead">Both run the same Rhino 1.9.1 release with the same settings. They differ in how Rhino gets into your browser.</p>
+            <table class="ab-table">
+                <thead><tr><th></th><th>Main editor</th><th>Java engine page</th></tr></thead>
+                <tbody>
+                    <tr><td>How it runs</td><td>Rhino compiled to JavaScript (TeaVM), served from this site</td><td>Rhino as Java bytecode in a WebAssembly Java runtime (CheerpJ)</td></tr>
+                    <tr><td>Start-up</td><td>About a second</td><td>30 seconds or more; downloads a Java runtime the first time</td></tr>
+                    <tr><td>Java classes, Java access switch</td><td class="no">No</td><td class="ok">Yes</td></tr>
+                    <tr><td>E4X (XML literals)</td><td class="no">No</td><td class="ok">Yes</td></tr>
+                    <tr><td>Language checks vs a real 9.1.1 server</td><td>56 of 58 match (the two Java/E4X ones differ)</td><td class="ok">58 of 58 match</td></tr>
+                    <tr><td>Open it</td><td><a href="./">cloudblogger-editor.vercel.app</a></td><td><a href="cheerpj.html">/cheerpj.html</a></td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="ab-sec">
+            <h2>Good for, not for</h2>
+            <div class="ab-two">
+                <div class="ab-card">
+                    <h3>Good for</h3>
+                    <ul>
+                        <li>Writing and checking action logic before it goes to a server</li>
+                        <li>Checking which JavaScript syntax Orchestrator 9.1 accepts</li>
+                        <li>Learning the scripting API, with autocomplete and the API Explorer</li>
+                        <li>Sharing runnable examples in blog posts, docs and the guide</li>
+                        <li>Reproducing Orchestrator quirks without a lab</li>
+                    </ul>
+                </div>
+                <div class="ab-card">
+                    <h3>Not for</h3>
+                    <ul>
+                        <li>Proving a script works against real vCenter, REST or other endpoints</li>
+                        <li>Testing workflows, permissions or packages</li>
+                        <li>Measuring performance</li>
+                        <li>Replacing testing in a real Orchestrator before production</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <footer class="ab-foot">
+            Not affiliated with Broadcom or VMware. Runs in your browser; your scripts are not sent to a server.
+            Rhino is MPL 2.0; the main engine is compiled with TeaVM (Apache 2.0); the Java engine page uses CheerpJ under its Community licence.
+            API data from <a href="https://modernvroapi.in" target="_blank" rel="noopener">modernvroapi.in</a>.
+            Source and licences: <a href="https://github.com/imtrinity94/Cloudblogger-Editor" target="_blank" rel="noopener">GitHub</a>.
+        </footer>
+    </main>
+
+    <script>
+        document.getElementById("themeBtn").addEventListener("click", function () {
+            var dark = document.body.getAttribute("cds-theme") !== "dark";
+            document.body.setAttribute("cds-theme", dark ? "dark" : "light");
+            try { localStorage.setItem("cbe.theme2", dark ? "dark" : "light"); } catch (e) { /* storage blocked */ }
+        });
+    </script>
+</body>
+</html>

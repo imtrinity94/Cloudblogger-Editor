@@ -2,6 +2,15 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.9.0 — 2026-12-13
+
+### Added
+- **About page, `about.html`:** what the editor does exactly like a real VCF Operations Orchestrator 9.1 server (the language, action-style runs, the server's engine settings, errors and logs, known gotchas), what it only simulates (vCenter/REST/core mocks, stubs for other plug-in classes, sample configuration elements, in-memory files, mocked actions, timing) and what it can't do (real systems, workflows, polyglot actions, your server's content, Java/E4X on the main editor, AWS/F5/Avi, 8.x). It also compares the two engines and lists what the editor is good for and not for. Same house style, light and dark.
+- A round **?** button in the header and a link at the top of the About tab open it. Hidden in the guide's embedded runner.
+
+### Fixed
+- Phone header: the name and the round buttons keep their size and the status pill shortens instead, so the name is no longer squeezed out.
+
 ## 3.8.1 — 2026-12-13
 
 ### Changed

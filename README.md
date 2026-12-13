@@ -2,6 +2,8 @@
 
 **A VCF Operations Orchestrator 9.1 script console that runs your JavaScript on the real Rhino 1.9.1 engine, in the browser.**
 
+What it does exactly like a real server, what it only simulates and what it can't do: [About the editor](https://cloudblogger-editor.vercel.app/about.html).
+
 | Orchestrator | Engine | Language level |
 |---|---|---|
 | VCF Operations Orchestrator 9.1 | Mozilla Rhino **1.9.1** | ES6 mode, engine settings read from a real 9.1.2 server |

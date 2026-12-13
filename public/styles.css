@@ -176,6 +176,11 @@ body.cbe-banner-hidden .cbe-banner { display: none; }
     border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--header-fg); cursor: pointer;
 }
 .cbe-head-icon:hover { border-color: var(--accent); color: var(--accent); }
+a.cbe-head-icon { text-decoration: none; }
+/* On narrow screens the status pill gives way first; the name and round buttons keep their size. */
+.cbe-brand, .cbe-head-icon, .logo { flex-shrink: 0; }
+.cbe-status { min-width: 0; flex: 0 1 auto; }
+.about .about-link { margin: 0 0 10px; }
 .cbe-head-icon svg { width: 16px; height: 16px; }
 .cbe-head-icon .ico-sun { display: none; }
 body[cds-theme="dark"] .cbe-head-icon .ico-sun { display: block; }
@@ -525,6 +530,7 @@ body.cbe-embed #enlargeBtn,
 body.cbe-embed .cbe-hint { display: none; }
 body.cbe-embed .cbe-header { flex-basis: 44px; }
 body.cbe-embed #appVersion { display: none; }
+body.cbe-embed #aboutLink { display: none; }
 body.cbe-embed .cbe-brand .t2 { display: none; }
 body.cbe-embed .logo { width: 20px; height: 20px; }
 body.cbe-embed .cbe-titlebar { min-height: 36px; }
