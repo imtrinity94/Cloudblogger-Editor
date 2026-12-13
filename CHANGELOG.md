@@ -2,6 +2,12 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.8.1 — 2026-12-13
+
+### Changed
+- **Brand line matches VCFA Ledger and vRO Peekage exactly:** 18px IBM Plex Sans, **Cloudblogger** in weight 800 and *Editor* in weight 500 (letter-spacing −0.18px), then the version as plain 12px text at 60% opacity on the bottom line, in place of the version chip.
+- **New logo in the shared ink-and-amber style:** a code window in the brand ink (`#172033`, light `#e8edf5` in dark mode) with an amber (`#f2a60d`) `>` prompt and faint code lines, 30px like the other tools' marks. The purple accent stays for the rest of the editor.
+
 ## 3.8.0 — 2026-12-13
 
 ### Changed

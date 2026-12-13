@@ -53,6 +53,8 @@
     --dot-busy: #d97706;
     --dot-ready: #16a34a;
     --dot-error: #dc2626;
+    --brand-fg: #172033;           /* logo ink and amber, shared with Ledger and Peekage */
+    --brand-amber: #f2a60d;
 }
 
 body[cds-theme="dark"] {
@@ -90,6 +92,7 @@ body[cds-theme="dark"] {
     --dot-busy: #fbbf24;
     --dot-ready: #4ade80;
     --dot-error: #f87171;
+    --brand-fg: #e8edf5;
 }
 
 * { box-sizing: border-box; }
@@ -136,10 +139,13 @@ body.cbe-banner-hidden .cbe-banner { display: none; }
     background: var(--header-bg); color: var(--header-fg);
     border-bottom: 1px solid var(--header-line);
 }
-.logo { width: 28px; height: 28px; flex: none; }
-.cbe-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.cbe-brand .t1 { font-size: 16px; font-weight: 700; color: var(--header-fg); white-space: nowrap; }
-.cbe-brand .t2 { font-size: 13px; color: var(--header-muted); white-space: nowrap; }
+.logo { width: 30px; height: 30px; flex: none; }
+/* Same brand line as VCFA Ledger and vRO Peekage: 18px, first word bold, second medium, version at 60%. */
+.cbe-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cbe-brand .brand-name { font: 500 18px/1.25 var(--sans); letter-spacing: -0.18px; color: var(--header-fg); white-space: nowrap; }
+.cbe-brand .brand-name b { font-weight: 800; }
+.cbe-brand .brand-version { align-self: flex-end; margin-left: -2px; font: 400 12px/1.5 var(--sans); color: var(--header-fg); opacity: 0.6; white-space: nowrap; }
+.cbe-brand .t2 { margin-left: 6px; font-size: 13px; color: var(--header-muted); white-space: nowrap; }
 .cbe-chip {
     display: inline-flex; align-items: center; height: 22px; padding: 0 9px;
     border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2);
