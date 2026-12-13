@@ -47,6 +47,7 @@
     --header-bg: #fbfaf6;
     --header-fg: #1c2220;
     --header-muted: #646d68;
+    --header-hover: rgba(28, 34, 32, 0.06);
     --header-line: #e3dfd4;
     --banner-bg: #ece7f6;
     --banner-fg: #3b2a6b;
@@ -86,6 +87,7 @@ body[cds-theme="dark"] {
     --header-bg: #151419;
     --header-fg: #e8e6ee;
     --header-muted: #938da0;
+    --header-hover: rgba(255, 255, 255, 0.06);
     --header-line: #2e2b36;
     --banner-bg: #2a2340;
     --banner-fg: #d9ccfa;
@@ -171,20 +173,48 @@ body.cbe-banner-hidden .cbe-banner { display: none; }
 .cbe-retry:hover { background: var(--accent-soft); }
 .cbe-retry[hidden] { display: none; }
 @keyframes pulse { 50% { opacity: 0.35; } }
-.cbe-head-icon {
-    width: 34px; height: 34px; display: grid; place-items: center;
-    border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--header-fg); cursor: pointer;
+/* Header buttons as in VCFA Ledger and vRO Peekage: borderless 42px icon buttons and
+   pill page links (icon + label); both only show a background on hover. */
+.cbe-head-nav { display: flex; align-items: center; gap: 2px; }
+.cbe-head-link {
+    display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+    border: 1px solid transparent; border-radius: 999px; background: transparent;
+    color: var(--header-fg); font: 400 15px/1.5 var(--sans); text-decoration: none; white-space: nowrap;
 }
-.cbe-head-icon:hover { border-color: var(--accent); color: var(--accent); }
+.cbe-head-link:hover { background: var(--header-hover); }
+.cbe-head-link.on { background: var(--accent-soft); }
+.cbe-head-link svg { width: 18px; height: 18px; flex: none; }
+.cbe-head-icon {
+    width: 42px; height: 42px; display: inline-grid; place-items: center; padding: 0;
+    border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--header-fg); cursor: pointer;
+}
+.cbe-head-icon:hover { background: var(--header-hover); }
 a.cbe-head-icon { text-decoration: none; }
 /* On narrow screens the status pill gives way first; the name and round buttons keep their size. */
-.cbe-brand, .cbe-head-icon, .logo { flex-shrink: 0; }
+.cbe-brand, .cbe-head-icon, .cbe-head-nav, .logo { flex-shrink: 0; }
 .cbe-status { min-width: 0; flex: 0 1 auto; }
 .about .about-link { margin: 0 0 10px; }
-.cbe-head-icon svg { width: 16px; height: 16px; }
-.cbe-head-icon .ico-sun { display: none; }
-body[cds-theme="dark"] .cbe-head-icon .ico-sun { display: block; }
-body[cds-theme="dark"] .cbe-head-icon .ico-moon { display: none; }
+.cbe-head-icon svg { width: 20px; height: 20px; }
+.cbe-head-icon.gh svg { width: 22px; height: 22px; }
+.cbe-head-icon .ico-moon { display: none; }
+body[cds-theme="dark"] .cbe-head-icon .ico-sun { display: none; }
+body[cds-theme="dark"] .cbe-head-icon .ico-moon { display: block; }
+/* The one action in a page's header is an outlined pill, as Peekage's "Open...". */
+.cbe-head-btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+    border: 1px solid var(--line); border-radius: 999px; background: transparent;
+    color: var(--header-fg); font: 400 15px/1.5 var(--sans); text-decoration: none; white-space: nowrap;
+}
+.cbe-head-btn:hover { background: var(--header-hover); }
+/* Phones: page links keep their icon and drop the label. */
+@media (max-width: 720px) {
+    .cbe-head-link { width: 42px; height: 42px; padding: 0; justify-content: center; }
+    .cbe-head-link span { display: none; }
+    .cbe-head-nav .cbe-head-link:first-child, .cbe-head-icon.gh { display: none; }
+    .cbe-header { gap: 6px; }
+    .cbe-status .txt { display: none; }
+    .cbe-status { padding: 0 11px; }
+}
 
 /* ---------------------------------------------------------------- buttons: pills, sentence case */
 
@@ -280,17 +310,18 @@ body[cds-theme="dark"] .cbe-head-icon .ico-moon { display: none; }
 .cbe-state.fail { color: var(--err); background: var(--err-tint); }
 .cbe-state.busy { color: var(--text-2); background: var(--surface-2); border-color: var(--line); }
 
-/* Tabs: pill tabs; the active one is filled with the accent */
-.cbe-tabs { display: flex; gap: 4px; padding: 4px 0 0; }
+/* Tabs: a segmented pill as in VCFA Ledger; the active tab is a raised white chip */
+.cbe-tabs {
+    display: flex; gap: 4px; padding: 3px; width: fit-content; max-width: 100%; overflow-x: auto;
+    background: var(--surface-2); border-radius: 999px;
+}
 .cbe-tab {
-    height: 32px; padding: 0 14px;
+    height: 30px; padding: 0 12px; flex: none;
     border: 0; border-radius: 999px; background: none; cursor: pointer;
     font: 500 14px/20px var(--sans); color: var(--text-2);
 }
-.cbe-tab:hover { color: var(--text); background: var(--nav-hover); }
-.cbe-tab.active { color: var(--on-accent); background: var(--accent); }
-/* The single Script tab above the editor is a softer label than the panel tabs below. */
-.cbe-editor > .cbe-tabs .cbe-tab.active { color: var(--accent); background: var(--accent-soft); }
+.cbe-tab:hover { color: var(--text); }
+.cbe-tab.active { color: var(--text); background: var(--surface); box-shadow: var(--card-shadow); font-weight: 600; }
 
 /* Script card: editor on the left, API Explorer and Inputs on the right */
 .cbe-work {
@@ -530,7 +561,7 @@ body.cbe-embed #enlargeBtn,
 body.cbe-embed .cbe-hint { display: none; }
 body.cbe-embed .cbe-header { flex-basis: 44px; }
 body.cbe-embed #appVersion { display: none; }
-body.cbe-embed #aboutLink { display: none; }
+body.cbe-embed #headNav, body.cbe-embed .cbe-head-icon.gh { display: none; }
 body.cbe-embed .cbe-brand .t2 { display: none; }
 body.cbe-embed .logo { width: 20px; height: 20px; }
 body.cbe-embed .cbe-titlebar { min-height: 36px; }

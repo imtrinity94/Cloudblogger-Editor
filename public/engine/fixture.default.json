@@ -5,27 +5,49 @@
         "name": "vcsa01.vmw.lab",
         "version": "9.0.0",
         "datacenters": [{ "id": "datacenter-1", "name": "DC-Lab" }],
-        "clusters": [{ "id": "domain-c8", "name": "Cluster-01", "datacenter": "datacenter-1" }],
+        "clusters": [{ "id": "domain-c8", "name": "Cluster-01", "datacenter": "datacenter-1", "drs": true, "drsBehavior": "fullyAutomated", "ha": true },
+          { "id": "domain-c9", "name": "Cluster-02-Edge", "datacenter": "datacenter-1", "drs": false, "ha": true }],
         "hosts": [
           { "id": "host-10", "name": "esx01.vmw.lab", "cluster": "domain-c8", "cpuCores": 32, "memoryGB": 512 },
           { "id": "host-11", "name": "esx02.vmw.lab", "cluster": "domain-c8", "cpuCores": 32, "memoryGB": 512 },
-          { "id": "host-12", "name": "esx03.vmw.lab", "cluster": "domain-c8", "cpuCores": 32, "memoryGB": 512, "maintenance": true }
+          { "id": "host-12", "name": "esx03.vmw.lab", "cluster": "domain-c8", "cpuCores": 32, "memoryGB": 512, "maintenance": true },
+          { "id": "host-13", "name": "esx04.vmw.lab", "cluster": "domain-c9", "cpuCores": 16, "memoryGB": 256 },
+          { "id": "host-14", "name": "esx05.vmw.lab", "cluster": "domain-c9", "cpuCores": 16, "memoryGB": 256 }
         ],
         "datastores": [
           { "id": "datastore-20", "name": "vsanDatastore", "type": "vsan", "capacityGB": 8192, "freeGB": 5120 },
-          { "id": "datastore-21", "name": "nfs-templates", "type": "NFS", "capacityGB": 2048, "freeGB": 900 }
+          { "id": "datastore-21", "name": "nfs-templates", "type": "NFS", "capacityGB": 2048, "freeGB": 900 },
+          { "id": "datastore-22", "name": "vmfs-edge-01", "type": "VMFS", "capacityGB": 1024, "freeGB": 61 }
         ],
         "networks": [
           { "id": "network-30", "name": "VM Network" },
-          { "id": "dvportgroup-31", "name": "pg-app-1010" }
+          { "id": "dvportgroup-31", "name": "pg-app-1010" },
+          { "id": "dvportgroup-32", "name": "pg-dmz-2020" }
         ],
         "vms": [
-          { "id": "vm-101", "name": "web-01", "powerState": "poweredOn", "cpu": 2, "memoryMB": 4096, "ip": "10.10.10.21", "hostname": "web-01.vmw.lab", "host": "host-10", "guestOS": "Ubuntu Linux (64-bit)", "datastores": ["datastore-20"], "networks": ["dvportgroup-31"], "tags": ["env:prod", "app:shop"] },
-          { "id": "vm-102", "name": "web-02", "powerState": "poweredOn", "cpu": 2, "memoryMB": 4096, "ip": "10.10.10.22", "hostname": "web-02.vmw.lab", "host": "host-11", "guestOS": "Ubuntu Linux (64-bit)", "datastores": ["datastore-20"], "networks": ["dvportgroup-31"], "tags": ["env:prod", "app:shop"], "snapshots": [{ "name": "pre-patch-2026-08", "ageDays": 41 }] },
-          { "id": "vm-103", "name": "db-01", "powerState": "poweredOn", "cpu": 8, "memoryMB": 32768, "ip": "10.10.10.31", "hostname": "db-01.vmw.lab", "host": "host-10", "guestOS": "Red Hat Enterprise Linux 9 (64-bit)", "datastores": ["datastore-20"], "networks": ["dvportgroup-31"], "tags": ["env:prod", "app:shop"], "snapshots": [{ "name": "before-upgrade", "ageDays": 3 }] },
-          { "id": "vm-104", "name": "test-win-01", "powerState": "poweredOff", "cpu": 4, "memoryMB": 8192, "host": "host-11", "guestOS": "Microsoft Windows Server 2022 (64-bit)", "datastores": ["datastore-20"], "networks": ["network-30"], "tags": [], "snapshots": [{ "name": "clean-install", "ageDays": 120 }] },
-          { "id": "vm-106", "name": "app-01", "powerState": "poweredOn", "cpu": 4, "memoryMB": 8192, "ip": "10.10.10.41", "hostname": "app-01.vmw.lab", "host": "host-11", "guestOS": "Ubuntu Linux (64-bit)", "datastores": ["datastore-20"], "networks": ["dvportgroup-31"], "notes": "Owner: platform-team" },
-          { "id": "vm-105", "name": "tpl-ubuntu-24", "powerState": "poweredOff", "template": true, "cpu": 2, "memoryMB": 2048, "guestOS": "Ubuntu Linux (64-bit)", "datastores": ["datastore-21"] }
+          { "id": "vm-101", "name": "web-01", "powerState": "poweredOn", "cpu": 2, "memoryMB": 4096, "ip": "10.10.10.21", "hostname": "web-01.vmw.lab", "host": "host-10", "guestOS": "Ubuntu Linux (64-bit)", "datastores": ["datastore-20"], "networks": ["dvportgroup-31"], "tags": ["env:prod", "app:shop"], "folder": "group-v40", "resourcePool": "resgroup-50" },
+          { "id": "vm-102", "name": "web-02", "powerState": "poweredOn", "cpu": 2, "memoryMB": 4096, "ip": "10.10.10.22", "hostname": "web-02.vmw.lab", "host": "host-11", "guestOS": "Ubuntu Linux (64-bit)", "datastores": ["datastore-20"], "networks": ["dvportgroup-31"], "tags": ["env:prod", "app:shop"], "snapshots": [{ "name": "pre-patch-2026-08", "ageDays": 41 }], "folder": "group-v40", "resourcePool": "resgroup-50" },
+          { "id": "vm-103", "name": "db-01", "powerState": "poweredOn", "cpu": 8, "memoryMB": 32768, "ip": "10.10.10.31", "hostname": "db-01.vmw.lab", "host": "host-10", "guestOS": "Red Hat Enterprise Linux 9 (64-bit)", "datastores": ["datastore-20"], "networks": ["dvportgroup-31"], "tags": ["env:prod", "app:shop"], "snapshots": [{ "name": "before-upgrade", "ageDays": 3 }], "folder": "group-v41", "resourcePool": "resgroup-50" },
+          { "id": "vm-104", "name": "test-win-01", "powerState": "poweredOff", "cpu": 4, "memoryMB": 8192, "host": "host-11", "guestOS": "Microsoft Windows Server 2022 (64-bit)", "datastores": ["datastore-20"], "networks": ["network-30"], "tags": [], "snapshots": [{ "name": "clean-install", "ageDays": 120 }], "folder": "group-v42", "resourcePool": "resgroup-51" },
+          { "id": "vm-106", "name": "app-01", "powerState": "poweredOn", "cpu": 4, "memoryMB": 8192, "ip": "10.10.10.41", "hostname": "app-01.vmw.lab", "host": "host-11", "guestOS": "Ubuntu Linux (64-bit)", "datastores": ["datastore-20"], "networks": ["dvportgroup-31"], "notes": "Owner: platform-team", "folder": "group-v40", "resourcePool": "resgroup-50" },
+          { "id": "vm-105", "name": "tpl-ubuntu-24", "powerState": "poweredOff", "template": true, "cpu": 2, "memoryMB": 2048, "guestOS": "Ubuntu Linux (64-bit)", "datastores": ["datastore-21"], "folder": "group-v43", "host": "host-10" },
+          { "id": "vm-107", "name": "edge-lb-01", "powerState": "poweredOn", "cpu": 4, "memoryMB": 8192, "ip": "10.20.20.10", "hostname": "edge-lb-01.vmw.lab", "host": "host-13", "guestOS": "Ubuntu Linux (64-bit)", "datastores": ["datastore-22"], "networks": ["dvportgroup-32"], "tags": ["env:prod", "app:edge"], "folder": "group-v44", "diskGB": 60 },
+          { "id": "vm-108", "name": "jump-01", "powerState": "poweredOn", "cpu": 2, "memoryMB": 4096, "ip": "10.20.20.11", "hostname": "jump-01.vmw.lab", "host": "host-14", "guestOS": "Microsoft Windows Server 2022 (64-bit)", "datastores": ["datastore-22"], "networks": ["dvportgroup-32"], "tags": ["env:infra"], "folder": "group-v44", "diskGB": 80 },
+          { "id": "vm-109", "name": "dev-api-01", "powerState": "poweredOff", "cpu": 2, "memoryMB": 4096, "host": "host-13", "guestOS": "Ubuntu Linux (64-bit)", "datastores": ["datastore-22"], "networks": ["network-30"], "tags": ["env:dev"], "folder": "group-v45", "resourcePool": "resgroup-52", "snapshots": [{ "name": "base", "ageDays": 200 }, { "name": "before-api-v2", "ageDays": 60 }, { "name": "nightly", "ageDays": 1 }] },
+          { "id": "vm-110", "name": "dev-api-02", "powerState": "suspended", "cpu": 2, "memoryMB": 4096, "host": "host-14", "guestOS": "Ubuntu Linux (64-bit)", "datastores": ["datastore-22"], "networks": ["network-30"], "tags": ["env:dev"], "folder": "group-v45", "resourcePool": "resgroup-52" }
+        ],
+        "folders": [
+          { "id": "group-v40", "name": "Production" },
+          { "id": "group-v41", "name": "Database", "parent": "group-v40" },
+          { "id": "group-v42", "name": "Test" },
+          { "id": "group-v43", "name": "Templates" },
+          { "id": "group-v44", "name": "Infra" },
+          { "id": "group-v45", "name": "Dev" }
+        ],
+        "resourcePools": [
+          { "id": "resgroup-50", "name": "Prod", "cluster": "domain-c8" },
+          { "id": "resgroup-51", "name": "Test", "cluster": "domain-c8" },
+          { "id": "resgroup-52", "name": "Dev", "cluster": "domain-c9" }
         ]
       }
     ]

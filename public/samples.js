@@ -194,6 +194,204 @@ window.VRO_SAMPLES = [
         ]
     },
     {
+        group: "Library: virtual machines",
+        items: [
+            {
+                id: "lib-power-cycle",
+                title: "Power cycle with Library actions",
+                inputs: [
+                    {
+                        name: "vm",
+                        value: "Server.findForType(\"VC:VirtualMachine\", \"vcsa01.vmw.lab,vm-110\")"
+                    }
+                ],
+                code: "// Power operations through the Library actions most workflows call\n// (com.vmware.library.vc.vm.power). Each returns a VC:Task or waits itself.\nvar power = System.getModule(\"com.vmware.library.vc.vm.power\");\nvar describe = System.getModule(\"com.vmware.library.vc.vm\").describeVirtualMachine;\nvar waitTask = System.getModule(\"com.vmware.library.vc.basic\").vim3WaitTaskEnd;\n\nSystem.log(describe(vm));\n\n// startVM also resumes a suspended VM\nwaitTask(power.startVM(vm, null), true, 2);\nSystem.log(describe(vm));\n\n// Guest shutdown needs VMware Tools; shutdownVMAndForce falls back to a hard power off\npower.shutdownVMAndForce(vm, 1, 5);\nSystem.log(describe(vm));\n\nreturn vm.runtime.powerState.value;\n"
+            },
+            {
+                id: "lib-bulk-power",
+                title: "Start all VMs matching a pattern",
+                inputs: [
+                    {
+                        name: "pattern",
+                        value: "\"^dev-\""
+                    },
+                    {
+                        name: "dryRun",
+                        value: "false"
+                    }
+                ],
+                code: "// Start every VM whose name matches a pattern, skipping templates and VMs\n// that are already running. One failure doesn't stop the rest.\nvar vms = System.getModule(\"com.vmware.library.vc.vm\").getAllVMsMatchingRegexp(pattern);\nvar waitTask = System.getModule(\"com.vmware.library.vc.basic\").vim3WaitTaskEnd;\nvar started = [], skipped = [], failed = [];\n\nfor (var i = 0; i < vms.length; i++) {\n    var vm = vms[i];\n    if (vm.config.template || vm.runtime.powerState.value === \"poweredOn\") {\n        skipped.push(vm.name);\n        continue;\n    }\n    if (dryRun) {\n        System.log(\"Would start \" + vm.name + \" (\" + vm.runtime.powerState.value + \")\");\n        continue;\n    }\n    try {\n        waitTask(System.getModule(\"com.vmware.library.vc.vm.power\").startVM(vm, null), true, 2);\n        started.push(vm.name);\n    } catch (e) {\n        System.error(vm.name + \": \" + e.message);\n        failed.push(vm.name);\n    }\n}\nSystem.log(\"Started: \" + (started.join(\", \") || \"none\"));\nSystem.log(\"Skipped: \" + (skipped.join(\", \") || \"none\"));\nif (failed.length) System.warn(\"Failed: \" + failed.join(\", \"));\nreturn started.length;\n"
+            },
+            {
+                id: "lib-snapshot-guard",
+                title: "Snapshot, change, roll back",
+                inputs: [
+                    {
+                        name: "vm",
+                        value: "Server.findForType(\"VC:VirtualMachine\", \"vcsa01.vmw.lab,vm-106\")"
+                    },
+                    {
+                        name: "newCpu",
+                        value: "12"
+                    }
+                ],
+                code: "// Change pattern: snapshot first, make the change, check the result, and\n// roll back to the snapshot if the check fails. The limit is in a config element.\n// memory = true keeps a running VM running when it is reverted; a snapshot\n// without memory powers the VM off on revert, as on a real vCenter.\nvar snap = System.getModule(\"com.vmware.library.vc.vm.snapshot\");\nvar waitTask = System.getModule(\"com.vmware.library.vc.basic\").vim3WaitTaskEnd;\nvar settings = Server.getConfigurationElementCategoryWithPath(\"Web/Settings\").configurationElements[0];\nvar maxCpu = settings.getAttributeWithKey(\"maxCpu\").value;\n\nvar label = \"pre-resize-\" + System.formatDate(new Date(), \"yyyyMMdd-HHmm\");\nwaitTask(snap.createSnapshot(vm, label, \"Before vCPU change\", true, false), true, 2);\nSystem.log(\"Snapshot '\" + label + \"' taken (\" + vm.config.hardware.numCPU + \" vCPU)\");\n\ntry {\n    waitTask(System.getModule(\"com.vmware.library.vc.vm\").changeVMvCPU(vm, newCpu), true, 2);\n    System.log(vm.name + \" now has \" + vm.config.hardware.numCPU + \" vCPU\");\n    if (vm.config.hardware.numCPU > maxCpu) {\n        throw new Error(vm.config.hardware.numCPU + \" vCPU is over the limit of \" + maxCpu);\n    }\n} catch (e) {\n    System.error(\"Check failed: \" + e.message + \" - reverting\");\n    waitTask(snap.revertToCurrentSnapshot(vm, null), true, 2);\n    System.log(\"Reverted to '\" + vm.snapshot.currentSnapshot.name + \"': \" + vm.config.hardware.numCPU + \" vCPU, \" + vm.runtime.powerState.value);\n}\nreturn vm.config.hardware.numCPU;\n"
+            },
+            {
+                id: "lib-snapshot-keep",
+                title: "Keep the newest N snapshots",
+                inputs: [
+                    {
+                        name: "vm",
+                        value: "Server.findForType(\"VC:VirtualMachine\", \"vcsa01.vmw.lab,vm-109\")"
+                    },
+                    {
+                        name: "keep",
+                        value: "1"
+                    }
+                ],
+                code: "// Keep the newest N snapshots of a VM and remove the rest, oldest first.\n// Prints the snapshot tree before and after.\nvar snap = System.getModule(\"com.vmware.library.vc.vm.snapshot\");\n\nfunction printTree(list, depth) {\n    for (var i = 0; i < (list || []).length; i++) {\n        var t = list[i];\n        var age = Math.floor((System.getCurrentTime() - t.createTime.getTime()) / 86400000);\n        System.log(new Array(depth * 2 + 1).join(\" \") + \"- \" + t.name + \" (\" + age + \" days)\");\n        printTree(t.childSnapshotList, depth + 1);\n    }\n}\n\nvar all = snap.getAllSnapshotsOfVM(vm);\nSystem.log(vm.name + \" has \" + all.length + \" snapshot(s):\");\nprintTree(vm.snapshot ? vm.snapshot.rootSnapshotList : [], 1);\n\nvar extra = all.length - keep;\nif (extra > 0) {\n    snap.removeOldestSnapshotOfVM(vm, extra);\n    System.log(\"Removed \" + extra + \"; now:\");\n    printTree(vm.snapshot ? vm.snapshot.rootSnapshotList : [], 1);\n} else {\n    System.log(\"Nothing to remove\");\n}\nreturn snap.getAllSnapshotsOfVM(vm).length;\n"
+            },
+            {
+                id: "lib-clone",
+                title: "Deploy from template with customization",
+                inputs: [
+                    {
+                        name: "templateName",
+                        value: "\"tpl-ubuntu-24\""
+                    },
+                    {
+                        name: "vmName",
+                        value: "\"dev-api-03\""
+                    },
+                    {
+                        name: "folderName",
+                        value: "\"Dev\""
+                    },
+                    {
+                        name: "poolName",
+                        value: "\"Dev\""
+                    },
+                    {
+                        name: "ipAddress",
+                        value: "\"10.20.30.13\""
+                    }
+                ],
+                code: "// Deploy a VM from a template into a folder and resource pool, set the guest\n// hostname and IP through a customization spec, and power it on.\n// Deploying from a template needs a resource pool in the relocate spec.\nfunction byName(list, name, what) {\n    for (var i = 0; i < list.length; i++) if (list[i].name === name) return list[i];\n    throw new Error(what + \" '\" + name + \"' not found\");\n}\nvar template = byName(VcPlugin.getAllVirtualMachines(), templateName, \"Template\");\nvar folder = byName(VcPlugin.getAllVmFolders(), folderName, \"Folder\");\nvar pool = byName(System.getModule(\"com.vmware.library.vc.resourcePool\").getAllResourcePool(), poolName, \"Resource pool\");\n\nvar location = new VcVirtualMachineRelocateSpec();\nlocation.pool = pool;\n\nvar identity = new VcCustomizationLinuxPrep();\nidentity.hostName = new VcCustomizationFixedName();\nidentity.hostName.name = vmName;\nidentity.domain = \"vmw.lab\";\n\nvar adapter = new VcCustomizationIPSettings();\nadapter.ip = new VcCustomizationFixedIp();\nadapter.ip.ipAddress = ipAddress;\nvar nic = new VcCustomizationAdapterMapping();\nnic.adapter = adapter;\n\nvar custom = new VcCustomizationSpec();\ncustom.identity = identity;\ncustom.nicSettingMap = [nic];\n\nvar spec = new VcVirtualMachineCloneSpec();\nspec.location = location;\nspec.customization = custom;\nspec.powerOn = true;\n\nvar task = template.cloneVM_Task(folder, vmName, spec);\nvar vm = System.getModule(\"com.vmware.library.vc.basic\").vim3WaitTaskEnd(task, true, 2);\nSystem.log(\"Deployed \" + vm.name + \" on \" + vm.runtime.host.name + \" in pool \" + vm.resourcePool.name + \", folder \" + vm.parent.name);\nSystem.log(\"Guest: \" + vm.guest.hostName + \" / \" + vm.guest.ipAddress + \" (\" + vm.runtime.powerState.value + \")\");\nreturn vm;\n"
+            },
+            {
+                id: "lib-decommission",
+                title: "Decommission a VM safely",
+                inputs: [
+                    {
+                        name: "vm",
+                        value: "Server.findForType(\"VC:VirtualMachine\", \"vcsa01.vmw.lab,vm-104\")"
+                    },
+                    {
+                        name: "dryRun",
+                        value: "false"
+                    }
+                ],
+                code: "// Decommission with safety checks: refuse production VMs, power off,\n// remove snapshots, then delete. With dryRun = true it only reports.\nvar lib = System.getModule(\"com.vmware.library.vc.vm\");\nvar waitTask = System.getModule(\"com.vmware.library.vc.basic\").vim3WaitTaskEnd;\n\nif ((vm.tags || []).indexOf(\"env:prod\") >= 0) {\n    throw new Error(vm.name + \" is tagged env:prod; decommission it through a change request\");\n}\nvar steps = [];\nif (vm.runtime.powerState.value !== \"poweredOff\") steps.push(\"power off\");\nif (vm.snapshot) steps.push(\"remove \" + System.getModule(\"com.vmware.library.vc.vm.snapshot\").getAllSnapshotsOfVM(vm).length + \" snapshot(s)\");\nsteps.push(\"delete from inventory and disk\");\nSystem.log(vm.name + \": \" + steps.join(\", then \"));\nif (dryRun) return \"dry run\";\n\nif (vm.runtime.powerState.value !== \"poweredOff\") {\n    waitTask(System.getModule(\"com.vmware.library.vc.vm.power\").forcePowerOff(vm), true, 2);\n}\nif (vm.snapshot) {\n    waitTask(System.getModule(\"com.vmware.library.vc.vm.snapshot\").removeAllSnapshot(vm), true, 2);\n}\nwaitTask(lib.destroyVm(vm), true, 2);\nSystem.log(vm.name + \" deleted; \" + lib.getAllVMs().length + \" VMs left\");\nreturn \"deleted\";\n"
+            }
+        ]
+    },
+    {
+        group: "Library: clusters, hosts & storage",
+        items: [
+            {
+                id: "lib-cluster-report",
+                title: "Cluster health report",
+                code: "// Cluster health: DRS / HA, hosts in maintenance, VM count and memory use.\nvar cl = System.getModule(\"com.vmware.library.vc.cluster\");\nvar report = new Properties();\n\nVcPlugin.getAllClusterComputeResources().forEach(function (c) {\n    var hosts = cl.getAllHostSystemsOfCluster(c);\n    var vms = cl.getAllVMsOfCluster(c);\n    var on = vms.filter(function (vm) { return vm.runtime.powerState.value === \"poweredOn\"; });\n    var maint = hosts.filter(function (h) { return h.runtime.inMaintenanceMode; });\n    var usedMb = 0, totalMb = 0;\n    hosts.forEach(function (h) {\n        usedMb += h.summary.quickStats.overallMemoryUsage;\n        if (!h.runtime.inMaintenanceMode) totalMb += h.summary.hardware.memorySize / 1048576;\n    });\n    var pct = totalMb ? Math.round(usedMb / totalMb * 100) : 0;\n\n    System.log(c.name + \": DRS \" + (cl.drsEnabledCluster(c) ? \"on\" : \"OFF\") + \", HA \" + (cl.haEnabledCluster(c) ? \"on\" : \"OFF\") +\n        \", hosts \" + (hosts.length - maint.length) + \"/\" + hosts.length + \", VMs \" + on.length + \"/\" + vms.length + \" on, memory \" + pct + \"%\");\n    if (maint.length) System.warn(c.name + \": in maintenance: \" + maint.map(function (h) { return h.name; }).join(\", \"));\n    if (!cl.drsEnabledCluster(c)) System.warn(c.name + \": DRS is off, so VMs won't be balanced or evacuated automatically\");\n    report.put(c.name, pct);\n});\nreturn report;\n"
+            },
+            {
+                id: "lib-host-maintenance",
+                title: "Host maintenance mode with DRS",
+                inputs: [
+                    {
+                        name: "hostName",
+                        value: "\"esx01.vmw.lab\""
+                    },
+                    {
+                        name: "exitAfter",
+                        value: "true"
+                    }
+                ],
+                code: "// Put a host into maintenance mode. With DRS fully automated the running VMs\n// move to other hosts first; otherwise the task fails and nothing changes.\nvar host = System.getModule(\"com.vmware.library.vc.host\").getAllHostSystemsMatchingRegexp(\"^\" + hostName + \"$\")[0];\nif (!host) throw new Error(\"Host \" + hostName + \" not found\");\nvar waitTask = System.getModule(\"com.vmware.library.vc.basic\").vim3WaitTaskEnd;\n\nvar running = host.vm.filter(function (vm) { return vm.runtime.powerState.value === \"poweredOn\"; });\nvar drs = host.parent.configurationEx.drsConfig;\nSystem.log(host.name + \" in \" + host.parent.name + \": \" + running.length + \" running VM(s), DRS \" +\n    (drs.enabled ? drs.defaultVmBehavior.value : \"off\"));\n\nwaitTask(host.enterMaintenanceMode_Task(600, false), true, 2);\nrunning.forEach(function (vm) { System.log(\"  \" + vm.name + \" -> \" + vm.runtime.host.name); });\nSystem.log(host.name + \" is in maintenance mode\");\n\nif (exitAfter) {\n    waitTask(host.exitMaintenanceMode_Task(600), true, 2);\n    System.log(host.name + \" is back in service\");\n}\nreturn host.runtime.inMaintenanceMode;\n"
+            },
+            {
+                id: "lib-least-loaded",
+                title: "Least-loaded host for placement",
+                inputs: [
+                    {
+                        name: "clusterName",
+                        value: "\"Cluster-01\""
+                    }
+                ],
+                code: "// Placement helper: the host in a cluster with the most free memory,\n// ignoring hosts in maintenance mode. Typical request-time action.\nvar cluster = VcPlugin.getAllClusterComputeResources().filter(function (c) { return c.name === clusterName; })[0];\nif (!cluster) throw new Error(\"Cluster \" + clusterName + \" not found\");\n\nvar best = null, bestFree = -1;\nSystem.getModule(\"com.vmware.library.vc.cluster\").getAllHostSystemsOfCluster(cluster).forEach(function (h) {\n    if (h.runtime.inMaintenanceMode) {\n        System.log(h.name + \": in maintenance, skipped\");\n        return;\n    }\n    var freeMb = h.summary.hardware.memorySize / 1048576 - h.summary.quickStats.overallMemoryUsage;\n    System.log(h.name + \": \" + Math.round(freeMb / 1024) + \" GB free, \" + h.vm.length + \" VMs\");\n    if (freeMb > bestFree) { best = h; bestFree = freeMb; }\n});\nSystem.log(\"Use \" + best.name);\nreturn best;\n"
+            },
+            {
+                id: "lib-datastore-alert",
+                title: "Datastore free-space alert",
+                inputs: [
+                    {
+                        name: "thresholdPct",
+                        value: "10"
+                    }
+                ],
+                code: "// Free-space check: warn about datastores under the threshold and list the\n// VMs on them, largest first, as candidates to move.\nvar ds = System.getModule(\"com.vmware.library.vc.datastore\");\nvar low = [];\n\nds.getAllDatastores().forEach(function (d) {\n    var freeMb = ds.getDatastoreFreeSize(d);\n    var pct = Math.round(d.summary.freeSpace / d.summary.capacity * 100);\n    var line = d.name + \" (\" + d.summary.type + \"): \" + Math.round(freeMb / 1024) + \" GB free, \" + pct + \"%\";\n    if (pct >= thresholdPct) {\n        System.log(line);\n        return;\n    }\n    System.warn(line + \" - under \" + thresholdPct + \"%\");\n    low.push(d.name);\n    ds.getAllVMsOfDatastore(d)\n        .sort(function (a, b) { return b.summary.storage.committed - a.summary.storage.committed; })\n        .forEach(function (vm) {\n            System.log(\"  \" + vm.name + \": \" + Math.round(vm.summary.storage.committed / 1073741824) + \" GB\");\n        });\n});\nreturn low;\n"
+            },
+            {
+                id: "lib-where-is-vm",
+                title: "Where does this VM live?",
+                inputs: [
+                    {
+                        name: "vm",
+                        value: "Server.findForType(\"VC:VirtualMachine\", \"vcsa01.vmw.lab,vm-103\")"
+                    }
+                ],
+                code: "// Where does a VM live? Cluster, host, resource pool path, folder path,\n// datastores and networks, as Properties for a form or a report.\nfunction path(obj, stopType) {\n    var parts = [];\n    for (var o = obj; o && o.vimType !== stopType && o.vimType !== \"Datacenter\"; o = o.parent) {\n        if (o.name !== \"vm\" && o.name !== \"Resources\") parts.unshift(o.name);\n    }\n    return parts.join(\"/\") || \"(root)\";\n}\nvar p = new Properties();\np.put(\"cluster\", System.getModule(\"com.vmware.library.vc.cluster\").getComputeResourceOfVm(vm).name);\np.put(\"host\", vm.runtime.host ? vm.runtime.host.name : \"\");\np.put(\"resourcePool\", vm.resourcePool ? path(vm.resourcePool, \"ClusterComputeResource\") : \"(template)\");\np.put(\"folder\", path(vm.parent, \"Datacenter\"));\np.put(\"datastores\", vm.datastore.map(function (d) { return d.name; }).join(\", \"));\np.put(\"networks\", vm.network.map(function (n) { return n.name; }).join(\", \"));\np.keys.forEach(function (k) { System.log(k + \": \" + p.get(k)); });\nreturn p;\n"
+            }
+        ]
+    },
+    {
+        group: "Library: folders, pools & networks",
+        items: [
+            {
+                id: "lib-folder-tree",
+                title: "VM folder tree",
+                code: "// Print the VM folder tree of each datacenter with the VMs in each folder.\nvar lib = System.getModule(\"com.vmware.library.vc.folder\");\n\nfunction walk(folder, depth) {\n    var pad = new Array(depth * 2 + 1).join(\" \");\n    var vms = lib.getAllVirtualMachinesByFolder(folder);\n    System.log(pad + folder.name + \"/ (\" + vms.length + \" VM\" + (vms.length === 1 ? \"\" : \"s\") + \", \" +\n        lib.getAllVirtualMachinesByFolderIncludingSubFolders(folder).length + \" with subfolders)\");\n    vms.forEach(function (vm) {\n        System.log(pad + \"  \" + vm.name + (vm.config.template ? \" [template]\" : \"\"));\n    });\n    folder.childEntity.forEach(function (c) {\n        if (c.vimType === \"Folder\") walk(c, depth + 1);\n    });\n}\nVcPlugin.getAllDatacenters().forEach(function (dc) {\n    System.log(\"Datacenter \" + dc.name);\n    walk(dc.vmFolder, 1);\n});\nreturn VcPlugin.getAllVmFolders().length;\n"
+            },
+            {
+                id: "lib-folder-path",
+                title: "Create a folder path if missing",
+                inputs: [
+                    {
+                        name: "folderPath",
+                        value: "\"Production/Database/Archive\""
+                    }
+                ],
+                code: "// Make sure a folder path like \"Projects/Acme/Prod\" exists under the\n// datacenter's VM folder, creating only the missing parts. Safe to re-run.\nvar lib = System.getModule(\"com.vmware.library.vc.folder\");\nvar folder = VcPlugin.getAllDatacenters()[0].vmFolder;\n\nfolderPath.split(\"/\").forEach(function (name) {\n    var next = null;\n    folder.childEntity.forEach(function (c) {\n        if (c.vimType === \"Folder\" && c.name === name) next = c;\n    });\n    if (next) {\n        System.log(\"exists:  \" + name);\n    } else {\n        next = lib.createFolder(folder, name);\n        System.log(\"created: \" + name);\n    }\n    folder = next;\n});\nreturn folder;\n"
+            },
+            {
+                id: "lib-pool-usage",
+                title: "Resource pool usage",
+                code: "// Resource pool usage: VMs, running vCPU and memory per pool, with the\n// pool's path inside its cluster.\nvar pools = System.getModule(\"com.vmware.library.vc.resourcePool\").getAllResourcePool();\nvar rows = [\"pool,cluster,vms,runningVcpu,runningMemGB\"];\n\npools.forEach(function (p) {\n    var on = p.vm.filter(function (vm) { return vm.runtime.powerState.value === \"poweredOn\"; });\n    var cpu = 0, mem = 0;\n    on.forEach(function (vm) { cpu += vm.config.hardware.numCPU; mem += vm.config.hardware.memoryMB; });\n    rows.push([p.name, p.owner.name, p.vm.length, cpu, mem / 1024].join(\",\"));\n    System.log(p.owner.name + \" / \" + p.name + \": \" + p.vm.length + \" VM(s), \" + cpu + \" vCPU and \" + mem / 1024 + \" GB running\");\n});\nreturn rows.join(\"\\n\");\n"
+            },
+            {
+                id: "lib-network-vms",
+                title: "VMs on a port group",
+                inputs: [
+                    {
+                        name: "label",
+                        value: "\"pg-app-1010\""
+                    }
+                ],
+                code: "// VMs connected to a port group, with their IPs: handy before changing\n// a VLAN or firewall rule.\nvar nets = System.getModule(\"com.vmware.library.vc.network\").getNetworksForLabel(label);\nif (!nets.length) throw new Error(\"No network called '\" + label + \"'\");\n\nvar list = [];\nnets.forEach(function (n) {\n    n.vm.forEach(function (vm) {\n        var ip = vm.guest.ipAddress || \"no IP\";\n        System.log(vm.name + \" (\" + vm.runtime.powerState.value + \"): \" + ip);\n        list.push(vm.name + \"=\" + ip);\n    });\n});\nSystem.log(list.length + \" VM(s) on \" + label);\nreturn list;\n"
+            }
+        ]
+    },
+    {
         group: "Server & elements",
         items: [
             {

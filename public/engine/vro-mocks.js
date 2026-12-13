@@ -412,6 +412,8 @@
     // ---------------------------------------------------------- Properties
 
     // Entries are own properties, so p.key works as well as p.get("key") (as on a server).
+    // Checked on a 9.1.1 server: get, put, remove and load are methods, keys is an
+    // array property (p.keys() throws), and values / size / containsKey / clear don't exist.
     function Properties() {}
     var hasOwn = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
     Properties.prototype = {
@@ -419,12 +421,7 @@
         put: function (k, v) { this[k] = v; },
         get: function (k) { return hasOwn(this, k) ? this[k] : null; },
         remove: function (k) { var v = this.get(k); delete this[k]; return v; },
-        keys: function () { return Object.keys(this); },
-        values: function () { var self = this; return Object.keys(this).map(function (k) { return self[k]; }); },
-        containsKey: function (k) { return hasOwn(this, k); },
-        size: function () { return Object.keys(this).length; },
-        isEmpty: function () { return this.size() === 0; },
-        clear: function () { var self = this; Object.keys(this).forEach(function (k) { delete self[k]; }); },
+        load: function () { /* reads a .properties stream on a server; nothing to read here */ },
         toString: function () {
             var self = this;
             return "{" + Object.keys(this).map(function (k) { return k + "=" + str(self[k]); }).join(", ") + "}";
@@ -432,6 +429,10 @@
     };
     Object.keys(Properties.prototype).forEach(function (k) {
         Object.defineProperty(Properties.prototype, k, { value: Properties.prototype[k], enumerable: false, writable: true, configurable: true });
+    });
+    Object.defineProperty(Properties.prototype, "keys", {
+        enumerable: false, configurable: true,
+        get: function () { return Object.keys(this); }
     });
     define("Properties", Properties);
 
@@ -1070,19 +1071,277 @@
     VcTask.prototype.toString = function () { return "Task<" + this.name + ">"; };
     define("VcTask", VcTask);
 
-    function vcObject(type, data, sdk) {
+    function vcObject(type, data, sdk, vimType) {
         var o = (vcStubs && stubInstance("Vc" + type)) || {};
         Object.keys(data).forEach(function (k) { o[k] = data[k]; });
-        Object.defineProperty(o, "vimType", { value: type, enumerable: false });
+        Object.defineProperty(o, "vimType", { value: vimType || type, enumerable: false });
         Object.defineProperty(o, "__vroType", { value: "VC:" + type, enumerable: false });
         o.sdkConnection = sdk;
         o.vimHost = sdk;
-        o.moref = { type: type, value: data.id };
+        o.moref = { type: vimType || type, value: data.id };
         o.toString = function () { return o.name; };
         (vcTypes[type] = vcTypes[type] || []).push(o);
         byId[sdk.id + "," + data.id] = o;
         byId[data.id] = o;
         return o;
+    }
+
+    // ---- inventory relationships: hosts, pools, folders, datastores and networks know their VMs
+    var GB = 1073741824;
+    function pull(list, item) { var i = list ? list.indexOf(item) : -1; if (i !== -1) list.splice(i, 1); }
+    function ofSdk(type, sdk) { return (vcTypes[type] || []).filter(function (o) { return o.sdkConnection === sdk; }); }
+    function stateLabel(v) { return v === "poweredOn" ? "Powered on" : v === "suspended" ? "Suspended" : "Powered off"; }
+    function isOn(vm) { return vm.runtime.powerState.value === "poweredOn"; }
+
+    function placeVm(vm, h, pool, folder) {
+        var oh = vm.runtime.host;
+        if (oh && oh.vm) pull(oh.vm, vm);
+        vm.runtime.host = h || null;
+        if (h && h.vm) h.vm.push(vm);
+        if (vm.resourcePool) pull(vm.resourcePool.vm, vm);
+        vm.resourcePool = pool || null;
+        if (pool) pool.vm.push(vm);
+        if (vm.parent) { pull(vm.parent.vm, vm); pull(vm.parent.childEntity, vm); }
+        vm.parent = folder || null;
+        if (folder) { folder.vm.push(vm); folder.childEntity.push(vm); }
+    }
+    function linkStorage(vm) {
+        vm.datastore.forEach(function (d) { if (d.vm && d.vm.indexOf(vm) === -1) d.vm.push(vm); });
+        vm.network.forEach(function (n) { if (n.vm && n.vm.indexOf(vm) === -1) n.vm.push(vm); });
+    }
+    function detachVm(vm) {
+        placeVm(vm, null, null, null);
+        vm.datastore.forEach(function (d) { pull(d.vm, vm); });
+        vm.network.forEach(function (n) { pull(n.vm, vm); });
+    }
+    function usableHosts(cluster, except) {
+        return (cluster ? cluster.host : []).filter(function (h) { return h !== except && !h.runtime.inMaintenanceMode; })
+            .sort(function (a, b) { return a.vm.filter(isOn).length - b.vm.filter(isOn).length; });
+    }
+    function moveVm(vm, h, pool, ds) {
+        if (vm.config.template && pool) throw new Error("The operation is not supported on the object.");
+        if (h && h.runtime.inMaintenanceMode) throw new Error("The operation is not allowed in the current state of the host.");
+        if (pool && !h) {
+            h = usableHosts(pool.owner)[0];
+            if (!h) throw new Error("No host in '" + pool.owner.name + "' can run the virtual machine.");
+        }
+        if (h && !pool && vm.runtime.host && h.parent !== vm.runtime.host.parent) pool = h.parent.resourcePool;
+        if (ds) {
+            vm.datastore.forEach(function (d) { pull(d.vm, vm); });
+            vm.datastore = [ds];
+            linkStorage(vm);
+        }
+        placeVm(vm, h || vm.runtime.host, vm.config.template ? null : (pool || vm.resourcePool), vm.parent);
+    }
+    function cloneVm(src, folder, name, spec) {
+        if (!folder || folder.vimType !== "Folder") throw new Error("A specified parameter was not correct: folder");
+        if (!name) throw new Error("A specified parameter was not correct: name");
+        folder.childEntity.forEach(function (c) {
+            if (c.name === name) throw new Error("The name '" + name + "' already exists.");
+        });
+        var loc = spec.location || {};
+        var pool = loc.pool || null;
+        if (src.config.template && !pool && !spec.template) {
+            throw new Error("A specified parameter was not correct: spec.location.pool");
+        }
+        pool = pool || src.resourcePool;
+        var h = loc.host || (pool ? usableHosts(pool.owner)[0] : src.runtime.host);
+        var cfg = spec.config || {};
+        var clone = makeVm({
+            id: "vm-" + (200 + (++uuidCounter)),
+            name: name,
+            powerState: "poweredOff",
+            template: !!spec.template,
+            cpu: cfg.numCPUs || src.config.hardware.numCPU,
+            memoryMB: cfg.memoryMB || src.config.hardware.memoryMB,
+            guestOS: src.config.guestFullName,
+            guestId: src.config.guestId,
+            notes: cfg.annotation !== undefined && cfg.annotation !== null ? cfg.annotation : src.config.annotation,
+            datastores: loc.datastore ? [loc.datastore.id] : src.datastore.map(function (d) { return d.id; }),
+            networks: src.network.map(function (n) { return n.id; }),
+            diskGB: Math.round(src.summary.storage.committed / GB)
+        }, src.sdkConnection);
+        placeVm(clone, h, spec.template ? null : pool, folder);
+        linkStorage(clone);
+        var cust = spec.customization;
+        if (cust) {
+            var id = cust.identity || {};
+            var hn = id.hostName && id.hostName.name;
+            if (hn) clone.guest.hostName = hn + (id.domain ? "." + id.domain : "");
+            var nic = cust.nicSettingMap && cust.nicSettingMap[0];
+            if (nic && nic.adapter && nic.adapter.ip && nic.adapter.ip.ipAddress) clone.guest.ipAddress = nic.adapter.ip.ipAddress;
+            host.log("debug", "[mock vCenter] customization applied to '" + name + "'");
+        }
+        if (spec.powerOn && !spec.template) {
+            clone.runtime.powerState = { value: "poweredOn" };
+            clone.guest.toolsRunningStatus = "guestToolsRunning";
+        }
+        return clone;
+    }
+    function makeFolder(sdk, id, name, parent, kind) {
+        var type = kind || "VmFolder";
+        var f = vcObject(type, { id: id, name: name, parent: parent || null, childEntity: [] }, sdk, "Folder");
+        f.childType = type === "VmFolder" ? ["Folder", "VirtualMachine", "VirtualApp"] : type === "HostFolder" ? ["Folder", "ComputeResource"] : ["Folder"];
+        f.vm = [];
+        if (parent && parent.childEntity) parent.childEntity.push(f);
+        f.createFolder = function (n) {
+            if (!n) throw new Error("A specified parameter was not correct: name");
+            f.childEntity.forEach(function (c) {
+                if (c.vimType === "Folder" && c.name === n) throw new Error("The name '" + n + "' already exists.");
+            });
+            host.log("debug", "[mock vCenter] created folder '" + n + "' in '" + f.name + "'");
+            return makeFolder(sdk, "group-v" + (100 + (++uuidCounter)), n, f, type);
+        };
+        f.rename_Task = function (n) { return new VcTask("Rename_Task", f, function () { f.name = n; }); };
+        f.moveIntoFolder_Task = function (list) {
+            return new VcTask("MoveIntoFolder_Task", f, function () {
+                (list || []).forEach(function (vm) { placeVm(vm, vm.runtime.host, vm.resourcePool, f); });
+            });
+        };
+        f.destroy_Task = function () {
+            return new VcTask("Destroy_Task", f, function () {
+                if (f.vm.some(isOn)) throw new Error("The folder '" + f.name + "' contains powered-on virtual machines.");
+                if (f.parent) pull(f.parent.childEntity, f);
+                pull(vcTypes[type], f);
+            });
+        };
+        return f;
+    }
+    function makePool(sdk, id, name, parent, owner) {
+        var p = vcObject("ResourcePool", { id: id, name: name, parent: parent || owner, owner: owner, vm: [], resourcePool: [] }, sdk);
+        function alloc() { return { reservation: 0, limit: -1, expandableReservation: true, shares: { level: { value: "normal" }, shares: 4000 } }; }
+        p.config = { cpuAllocation: alloc(), memoryAllocation: alloc() };
+        if (parent) parent.resourcePool.push(p);
+        p.createResourcePool = function (n) {
+            if (!n) throw new Error("A specified parameter was not correct: name");
+            return makePool(sdk, "resgroup-" + (100 + (++uuidCounter)), n, p, owner);
+        };
+        return p;
+    }
+    function linkInventory(vc, sdk) {
+        var dcs = ofSdk("Datacenter", sdk), clusters = ofSdk("ClusterComputeResource", sdk), hosts = ofSdk("HostSystem", sdk);
+        var dss = ofSdk("Datastore", sdk), nets = ofSdk("Network", sdk), vms = ofSdk("VirtualMachine", sdk);
+        sdk.rootFolder = makeFolder(sdk, "group-d1", "Datacenters", null, "DatacenterFolder");
+        dcs.forEach(function (dc, i) {
+            sdk.rootFolder.childEntity.push(dc);
+            dc.parent = sdk.rootFolder;
+            dc.vmFolder = makeFolder(sdk, "group-v" + (3 + i), "vm", dc);
+            dc.hostFolder = makeFolder(sdk, "group-h" + (4 + i), "host", dc, "HostFolder");
+            dc.datastoreFolder = makeFolder(sdk, "group-s" + (5 + i), "datastore", dc, "DatastoreFolder");
+            dc.networkFolder = makeFolder(sdk, "group-n" + (6 + i), "network", dc, "NetworkFolder");
+            dc.datastore = dss.slice();
+            dc.network = nets.slice();
+            dc.datastoreFolder.childEntity = dss.slice();
+            dc.networkFolder.childEntity = nets.slice();
+        });
+        var dc0 = dcs[0];
+        dss.forEach(function (d) {
+            d.vm = []; d.host = hosts.slice(); d.parent = dc0 ? dc0.datastoreFolder : null;
+            d.summary.accessible = true;
+            d.summary.uncommitted = 0;
+            d.summary.url = "ds:///vmfs/volumes/" + d.id + "/";
+            d.summary.name = d.name;
+        });
+        nets.forEach(function (n) { n.vm = []; n.host = hosts.slice(); n.parent = dc0 ? dc0.networkFolder : null; });
+        (vc.clusters || []).forEach(function (c) {
+            var cl = byId[sdk.id + "," + c.id];
+            var dc = byId[sdk.id + "," + c.datacenter] || dc0;
+            var drs = {
+                enabled: c.drs !== false,
+                defaultVmBehavior: { value: c.drsBehavior || "fullyAutomated" },
+                vmotionRate: 3
+            };
+            cl.parent = dc ? dc.hostFolder : null;
+            if (dc) dc.hostFolder.childEntity.push(cl);
+            cl.host = [];
+            cl.datastore = dss.slice();
+            cl.network = nets.slice();
+            cl.configuration = { drsConfig: drs, dasConfig: { enabled: c.ha !== false } };
+            cl.configurationEx = { drsConfig: drs, dasConfig: { enabled: c.ha !== false, admissionControlEnabled: true }, vsanConfigInfo: { enabled: dss.some(function (d) { return d.summary.type === "vsan"; }) } };
+            cl.resourcePool = makePool(sdk, "resgroup-" + c.id.replace(/\D/g, ""), "Resources", null, cl);
+            Object.defineProperty(cl, "summary", {
+                enumerable: true, configurable: true,
+                get: function () {
+                    var up = cl.host.filter(function (h) { return !h.runtime.inMaintenanceMode; });
+                    function sum(list, f) { return list.reduce(function (a, h) { return a + f(h); }, 0); }
+                    return {
+                        numHosts: cl.host.length,
+                        numEffectiveHosts: up.length,
+                        numCpuCores: sum(cl.host, function (h) { return h.summary.hardware.numCpuCores; }),
+                        totalCpu: sum(cl.host, function (h) { return h.summary.hardware.numCpuCores * h.summary.hardware.cpuMhz; }),
+                        totalMemory: sum(cl.host, function (h) { return h.summary.hardware.memorySize; }),
+                        effectiveCpu: sum(up, function (h) { return h.summary.hardware.numCpuCores * h.summary.hardware.cpuMhz; }),
+                        effectiveMemory: sum(up, function (h) { return h.summary.hardware.memorySize; }) / 1048576
+                    };
+                }
+            });
+        });
+        (vc.resourcePools || []).forEach(function (rp) {
+            var owner = byId[sdk.id + "," + rp.cluster];
+            if (!owner) return;
+            var parent = (rp.parent && byId[sdk.id + "," + rp.parent]) || owner.resourcePool;
+            makePool(sdk, rp.id, rp.name, parent, owner);
+        });
+        hosts.forEach(function (h) {
+            var cl = byId[sdk.id + "," + h.cluster] || null;
+            h.parent = cl;
+            if (cl) cl.host.push(h);
+            h.vm = [];
+            h.datastore = dss.slice();
+            h.network = nets.slice();
+            h.runtime.powerState = { value: "poweredOn" };
+            h.summary.hardware.cpuMhz = 2600;
+            Object.defineProperty(h.summary, "quickStats", {
+                enumerable: true, configurable: true,
+                get: function () {
+                    var on = h.vm.filter(isOn);
+                    return {
+                        overallCpuUsage: on.reduce(function (a, vm) { return a + vm.config.hardware.numCPU * 450; }, 0),
+                        overallMemoryUsage: on.reduce(function (a, vm) { return a + vm.config.hardware.memoryMB; }, 0),
+                        uptime: 3456000
+                    };
+                }
+            });
+            h.enterMaintenanceMode_Task = function (timeout, evacuatePoweredOffVms) {
+                return new VcTask("EnterMaintenanceMode_Task", h, function () {
+                    if (h.runtime.inMaintenanceMode) throw new Error("The operation is not allowed in the current state.");
+                    var running = h.vm.filter(isOn);
+                    if (running.length) {
+                        var d = cl && cl.configurationEx.drsConfig;
+                        if (!d || !d.enabled || d.defaultVmBehavior.value !== "fullyAutomated") {
+                            throw new Error("Cannot enter maintenance mode: " + running.length + " powered-on virtual machine(s) are still on " + h.name + " and DRS is not fully automated.");
+                        }
+                        running.forEach(function (vm) {
+                            var target = usableHosts(cl, h)[0];
+                            if (!target) throw new Error("Cannot enter maintenance mode: no other host in " + cl.name + " can run " + vm.name + ".");
+                            moveVm(vm, target, null, null);
+                            host.log("debug", "[mock vCenter] DRS moved '" + vm.name + "' to " + target.name);
+                        });
+                    }
+                    h.runtime.inMaintenanceMode = true;
+                });
+            };
+            h.exitMaintenanceMode_Task = function () {
+                return new VcTask("ExitMaintenanceMode_Task", h, function () {
+                    if (!h.runtime.inMaintenanceMode) throw new Error("The operation is not allowed in the current state.");
+                    h.runtime.inMaintenanceMode = false;
+                });
+            };
+        });
+        var folderById = {};
+        (vc.folders || []).forEach(function (f) {
+            var parent = (f.parent && folderById[f.parent]) || (dc0 && dc0.vmFolder);
+            folderById[f.id] = makeFolder(sdk, f.id, f.name, parent);
+        });
+        (vc.vms || []).forEach(function (v) {
+            var vm = byId[sdk.id + "," + v.id];
+            if (!vm) return;
+            var h = v.host ? byId[sdk.id + "," + v.host] : null;
+            var pool = v.template ? null : ((v.resourcePool && byId[sdk.id + "," + v.resourcePool]) || (h && h.parent ? h.parent.resourcePool : null));
+            vm.runtime.host = null;
+            placeVm(vm, h, pool, folderById[v.folder] || (dc0 && dc0.vmFolder));
+            linkStorage(vm);
+        });
     }
 
     var vcenters = (fx.vcenter && fx.vcenter.vcenters) || [];
@@ -1119,6 +1378,7 @@
             vcObject("Network", { id: n.id, name: n.name }, sdk);
         });
         (vc.vms || []).forEach(function (v) { makeVm(v, sdk); });
+        linkInventory(vc, sdk);
         return sdk;
     });
 
@@ -1147,18 +1407,91 @@
         vm.datastore = (v.datastores || []).map(function (id) { return byId[sdk.id + "," + id]; }).filter(Boolean);
         vm.network = (v.networks || []).map(function (id) { return byId[sdk.id + "," + id]; }).filter(Boolean);
         vm.snapshot = null;
-        (v.snapshots || []).forEach(function (sn) {
-            var snap = {
-                name: sn.name,
-                description: sn.description || "",
-                createTime: new Date(host.now() - (sn.ageDays || 0) * 86400000),
+        vm.resourcePool = null;
+        vm.parent = null;
+        vm.summary.runtime = vm.runtime;
+        vm.summary.storage = { committed: (v.diskGB || 40) * 1073741824, uncommitted: 0 };
+        vm.layoutEx = null;
+
+        // Snapshots form a tree: each new one becomes a child of the current snapshot.
+        // vm.snapshot.rootSnapshotList / childSnapshotList hold VirtualMachineSnapshotTree
+        // records; tree.snapshot and vm.snapshot.currentSnapshot are VC:VirtualMachineSnapshot objects.
+        function snapTree(name, description, createTime, state) {
+            var obj = vcObject("VirtualMachineSnapshot", { id: "snapshot-" + (++uuidCounter), name: name }, sdk);
+            var tree = {
+                id: uuidCounter,
+                name: name,
+                description: description || "",
+                createTime: createTime,
+                state: { value: state || "poweredOff" },
+                quiesced: false,
                 vm: vm,
-                snapshot: { value: "snapshot-" + (++uuidCounter) }
+                snapshot: obj,
+                childSnapshotList: []
             };
-            snap.toString = function () { return snap.name; };
-            vm.snapshot = vm.snapshot || { rootSnapshotList: [] };
-            vm.snapshot.rootSnapshotList.push(snap);
-            vm.snapshot.currentSnapshot = snap;
+            tree.toString = function () { return tree.name; };
+            Object.defineProperty(obj, "__tree", { value: tree, enumerable: false });
+            Object.defineProperty(tree, "__parent", { value: null, enumerable: false, writable: true });
+            // A revert restores the hardware the VM had when the snapshot was taken.
+            Object.defineProperty(tree, "__cfg", { enumerable: false, value: {
+                cpu: vm.config.hardware.numCPU, mem: vm.config.hardware.memoryMB, notes: vm.config.annotation
+            } });
+            obj.vm = vm;
+            obj.removeSnapshot_Task = function (removeChildren) {
+                return new VcTask("RemoveSnapshot_Task", vm, function () { removeTree(tree, removeChildren !== false); });
+            };
+            obj.revertToSnapshot_Task = function (hostArg, suppressPowerOn) {
+                return new VcTask("RevertToSnapshot_Task", vm, function () { revertTo(tree, suppressPowerOn); });
+            };
+            obj.renameSnapshot = function (n, d) {
+                if (n) { tree.name = n; obj.name = n; }
+                if (d !== null && d !== undefined) tree.description = d;
+            };
+            return tree;
+        }
+        function addTree(tree) {
+            vm.snapshot = vm.snapshot || { rootSnapshotList: [], currentSnapshot: null };
+            var cur = vm.snapshot.currentSnapshot ? vm.snapshot.currentSnapshot.__tree : null;
+            tree.__parent = cur;
+            (cur ? cur.childSnapshotList : vm.snapshot.rootSnapshotList).push(tree);
+            vm.snapshot.currentSnapshot = tree.snapshot;
+        }
+        function inSubtree(root, t) {
+            if (root === t) return true;
+            return root.childSnapshotList.some(function (c) { return inSubtree(c, t); });
+        }
+        function removeTree(tree, removeChildren) {
+            if (!vm.snapshot) throw new Error("The object 'vim.vm.Snapshot:" + tree.snapshot.id + "' has already been deleted or has not been completely created");
+            var list = tree.__parent ? tree.__parent.childSnapshotList : vm.snapshot.rootSnapshotList;
+            var i = list.indexOf(tree);
+            if (i === -1) throw new Error("The object 'vim.vm.Snapshot:" + tree.snapshot.id + "' has already been deleted or has not been completely created");
+            var cur = vm.snapshot.currentSnapshot ? vm.snapshot.currentSnapshot.__tree : null;
+            var curGone = cur && (removeChildren ? inSubtree(tree, cur) : cur === tree);
+            function drop(t, deep) {
+                pull(vcTypes.VirtualMachineSnapshot, t.snapshot);
+                if (deep) t.childSnapshotList.forEach(function (c) { drop(c, true); });
+            }
+            drop(tree, removeChildren);
+            if (removeChildren) {
+                list.splice(i, 1);
+            } else {
+                tree.childSnapshotList.forEach(function (c) { c.__parent = tree.__parent; });
+                Array.prototype.splice.apply(list, [i, 1].concat(tree.childSnapshotList));
+            }
+            if (curGone) vm.snapshot.currentSnapshot = tree.__parent ? tree.__parent.snapshot : null;
+            if (!vm.snapshot.rootSnapshotList.length) vm.snapshot = null;
+        }
+        function revertTo(tree, suppressPowerOn) {
+            vm.snapshot.currentSnapshot = tree.snapshot;
+            vm.config.hardware.numCPU = vm.summary.config.numCpu = tree.__cfg.cpu;
+            vm.config.hardware.memoryMB = vm.summary.config.memorySizeMB = tree.__cfg.mem;
+            vm.config.annotation = tree.__cfg.notes;
+            var on = tree.state.value === "poweredOn" && !suppressPowerOn;
+            vm.runtime.powerState = { value: on ? "poweredOn" : "poweredOff" };
+            vm.guest.toolsRunningStatus = on ? "guestToolsRunning" : "guestToolsNotRunning";
+        }
+        (v.snapshots || []).slice().sort(function (a, b) { return (b.ageDays || 0) - (a.ageDays || 0); }).forEach(function (sn) {
+            addTree(snapTree(sn.name, sn.description, new Date(host.now() - (sn.ageDays || 0) * 86400000), "poweredOff"));
         });
 
         function setPower(state) {
@@ -1194,9 +1527,45 @@
         vm.rename_Task = function (n) { return new VcTask("Rename_Task", vm, function () { vm.name = n; vm.config.name = n; }); };
         vm.destroy_Task = function () {
             return new VcTask("Destroy_Task", vm, function () {
+                if (vm.runtime.powerState.value !== "poweredOff") {
+                    throw new Error("The attempted operation cannot be performed in the current state (" + stateLabel(vm.runtime.powerState.value) + ").");
+                }
                 var list = vcTypes.VirtualMachine;
                 list.splice(list.indexOf(vm), 1);
+                detachVm(vm);
             });
+        };
+        vm.standbyGuest = function () {
+            if (vm.guest.toolsRunningStatus !== "guestToolsRunning") {
+                throw new Error("Cannot complete operation because VMware Tools is not running in this virtual machine.");
+            }
+            setPower("suspended")();
+        };
+        vm.markAsTemplate = function () {
+            if (vm.runtime.powerState.value !== "poweredOff") {
+                throw new Error("The attempted operation cannot be performed in the current state (" + stateLabel(vm.runtime.powerState.value) + ").");
+            }
+            vm.config.template = true;
+            placeVm(vm, vm.runtime.host, null, vm.parent);
+        };
+        vm.markAsVirtualMachine = function (pool, hostArg) {
+            if (!vm.config.template) throw new Error("The operation is not supported on the object.");
+            if (!pool) throw new Error("A specified parameter was not correct: pool");
+            vm.config.template = false;
+            placeVm(vm, hostArg || vm.runtime.host, pool, vm.parent);
+        };
+        vm.migrateVM_Task = function (pool, hostArg) {
+            return new VcTask("MigrateVM_Task", vm, function () { moveVm(vm, hostArg, pool, null); });
+        };
+        vm.relocateVM_Task = function (spec) {
+            return new VcTask("RelocateVM_Task", vm, function () {
+                spec = spec || {};
+                moveVm(vm, spec.host, spec.pool, spec.datastore);
+                if (spec.folder) placeVm(vm, vm.runtime.host, vm.resourcePool, spec.folder);
+            });
+        };
+        vm.cloneVM_Task = function (folder, name, spec) {
+            return new VcTask("CloneVM_Task", vm, function () { return cloneVm(vm, folder, name, spec || {}); });
         };
         vm.reconfigVM_Task = function (spec) {
             return new VcTask("ReconfigVM_Task", vm, function () {
@@ -1211,17 +1580,32 @@
                 }
             });
         };
-        vm.createSnapshot_Task = function (name, description) {
+        vm.createSnapshot_Task = function (name, description, memory, quiesce) {
             return new VcTask("CreateSnapshot_Task", vm, function () {
-                var snap = { name: name, description: description || "", createTime: new Date(host.now()) };
-                vm.snapshot = vm.snapshot || { rootSnapshotList: [] };
-                vm.snapshot.rootSnapshotList.push(snap);
-                vm.snapshot.currentSnapshot = snap;
-                return snap;
+                if (vm.config.template) throw new Error("The operation is not supported on the object.");
+                if (!name) throw new Error("A specified parameter was not correct: name");
+                var on = vm.runtime.powerState.value === "poweredOn";
+                if (on && quiesce && vm.guest.toolsRunningStatus !== "guestToolsRunning") {
+                    throw new Error("Cannot create a quiesced snapshot because VMware Tools is not running in the virtual machine.");
+                }
+                var tree = snapTree(name, description, new Date(host.now()), on && memory ? "poweredOn" : "poweredOff");
+                tree.quiesced = !!(on && quiesce);
+                addTree(tree);
+                return tree.snapshot;
             });
         };
         vm.removeAllSnapshots_Task = function () {
-            return new VcTask("RemoveAllSnapshots_Task", vm, function () { vm.snapshot = null; });
+            return new VcTask("RemoveAllSnapshots_Task", vm, function () {
+                (vcTypes.VirtualMachineSnapshot || []).filter(function (o) { return o.vm === vm; })
+                    .forEach(function (o) { pull(vcTypes.VirtualMachineSnapshot, o); });
+                vm.snapshot = null;
+            });
+        };
+        vm.revertToCurrentSnapshot_Task = function (hostArg, suppressPowerOn) {
+            return new VcTask("RevertToCurrentSnapshot_Task", vm, function () {
+                if (!vm.snapshot || !vm.snapshot.currentSnapshot) return null;
+                revertTo(vm.snapshot.currentSnapshot.__tree, suppressPowerOn);
+            });
         };
         return vm;
     }
@@ -1287,6 +1671,11 @@
         getAllDatacenters: allOf("Datacenter"),
         getAllDatastores: allOf("Datastore"),
         getAllNetworks: allOf("Network"),
+        getAllResourcePools: allOf("ResourcePool"),
+        getAllVmFolders: allOf("VmFolder"),
+        getAllHostFolders: allOf("HostFolder"),
+        getAllVirtualMachineSnapshots: allOf("VirtualMachineSnapshot"),
+        vimHosts: sdks,
         get allVirtualMachines() { return allOf("VirtualMachine")(); },
         get allHostSystems() { return allOf("HostSystem")(); },
         get allClusterComputeResources() { return allOf("ClusterComputeResource")(); },
@@ -1455,7 +1844,142 @@
         getAllVMsMatchingRegexp: function (regexp) {
             var re = new RegExp(regexp);
             return (vcTypes.VirtualMachine || []).filter(function (v) { return re.test(v.name); });
+        },
+        getAllVMs: function () { return (vcTypes.VirtualMachine || []).slice(); },
+        changeVMvCPU: function (vm, vcpu) {
+            var spec = new VcVirtualMachineConfigSpec();
+            spec.numCPUs = vcpu;
+            return vm.reconfigVM_Task(spec);
+        },
+        changeVMRAM: function (vm, memory) {
+            var spec = new VcVirtualMachineConfigSpec();
+            spec.memoryMB = memory;
+            return vm.reconfigVM_Task(spec);
+        },
+        describeVirtualMachine: function (vm) {
+            return "VM '" + vm.name + "' is '" + vm.runtime.powerState.value + "'";
+        },
+        destroyVm: function (vm) {
+            if (vm.runtime.powerState.value !== "poweredOff") {
+                throw new Error("VmStateError: '" + vm.name + "' must be powered off before it is deleted");
+            }
+            return vm.destroy_Task();
         }
+    });
+
+    // The vCenter actions most workflows call. Same module, name, inputs and return
+    // type as the built-in Library; the bodies are this console's own, against the mock inventory.
+    function needs(what, v) { if (!v) throw new Error("UndefinedParameter: " + what + " is required"); }
+    function matching(type, regexp) {
+        return (vcTypes[type] || []).filter(function (o) { return String(o.name).match(regexp); });
+    }
+    function wait(task) { return modules["com.vmware.library.vc.basic"].vim3WaitTaskEnd(task, false, 1); }
+    function allSnapTrees(vm) {
+        var out = [];
+        (function walk(list) { (list || []).forEach(function (t) { out.push(t); walk(t.childSnapshotList); }); })(vm.snapshot ? vm.snapshot.rootSnapshotList : []);
+        return out;
+    }
+
+    addModule("com.vmware.library.vc.vm.power", {
+        startVM: function (vm, hostArg) { needs("vm", vm); return vm.powerOnVM_Task(hostArg || null); },
+        suspendVM: function (vm) { needs("vm", vm); return vm.suspendVM_Task(); },
+        forcePowerOff: function (vm) { needs("vm", vm); return vm.powerOffVM_Task(); },
+        resetVM: function (vm) { needs("vm", vm); return vm.resetVM_Task(); },
+        standbyGuest: function (vm) { needs("vm", vm); vm.standbyGuest(); },
+        shutdownVM: function (vm, timeout, polling) {
+            needs("vm", vm);
+            vm.shutdownGuest();
+            if (timeout && vm.runtime.powerState.value !== "poweredOff") {
+                throw new Error("Timeout: VM '" + vm.name + "' is still powered on");
+            }
+        },
+        shutdownVMAndForce: function (vm, timeout, polling) {
+            try {
+                modules["com.vmware.library.vc.vm.power"].shutdownVM(vm, timeout, polling);
+            } catch (e) {
+                host.log("info", String(e.message || e));
+                wait(vm.powerOffVM_Task());
+            }
+        }
+    });
+
+    addModule("com.vmware.library.vc.vm.snapshot", {
+        createSnapshot: function (vm, name, description, memory, quiesce) {
+            needs("vm", vm);
+            if (!name) throw new Error("ReferenceError: snapshot name is required");
+            return vm.createSnapshot_Task(name, description, !!memory, !!quiesce);
+        },
+        getAllSnapshotsOfVM: function (vm) {
+            needs("vm", vm);
+            return allSnapTrees(vm).map(function (t) { return t.snapshot; });
+        },
+        removeAllSnapshot: function (vm) { needs("vm", vm); return vm.removeAllSnapshots_Task(); },
+        revertToCurrentSnapshot: function (vm, hostArg) { needs("vm", vm); return vm.revertToCurrentSnapshot_Task(hostArg || null); },
+        removeOldestSnapshotOfVM: function (vm, numberOfSnapshotToDelete) {
+            needs("vm", vm);
+            var oldest = allSnapTrees(vm).sort(function (a, b) { return a.createTime.getTime() - b.createTime.getTime(); })
+                .slice(0, numberOfSnapshotToDelete || 0);
+            oldest.forEach(function (t) { wait(t.snapshot.removeSnapshot_Task(false)); });
+        }
+    });
+
+    addModule("com.vmware.library.vc.host", {
+        getAllHostSystems: function () { return (vcTypes.HostSystem || []).slice(); },
+        getAllHostSystemsMatchingRegexp: function (regexp) { return matching("HostSystem", regexp); },
+        getAllVMsOfHost: function (h) { needs("host", h); return h.vm.slice(); }
+    });
+
+    addModule("com.vmware.library.vc.cluster", {
+        getAllVMsOfCluster: function (cluster) {
+            needs("cluster", cluster);
+            var out = [];
+            (function walk(p) { out = out.concat(p.vm); p.resourcePool.forEach(walk); })(cluster.resourcePool);
+            return out;
+        },
+        getAllHostSystemsOfCluster: function (cluster) { needs("cluster", cluster); return cluster.host.slice(); },
+        drsEnabledCluster: function (cluster) { return cluster.configuration.drsConfig.enabled; },
+        haEnabledCluster: function (cluster) { return cluster.configurationEx.dasConfig.enabled; },
+        getComputeResourceOfVm: function (vm) {
+            var p = vm.resourcePool;
+            while (p && p.vimType === "ResourcePool") p = p.parent;
+            return p || (vm.runtime.host ? vm.runtime.host.parent : null);
+        },
+        getAllClusterComputeResourceForVimHost: function (vimHost) {
+            return (vcTypes.ClusterComputeResource || []).filter(function (c) { return !vimHost || c.sdkConnection === vimHost; });
+        }
+    });
+
+    addModule("com.vmware.library.vc.datastore", {
+        getAllDatastores: function () { return (vcTypes.Datastore || []).slice(); },
+        getAllDatastoresMatchingRegexp: function (regexp) { return matching("Datastore", regexp); },
+        getDatastoreFreeSize: function (datastore) { return datastore.summary.freeSpace / 1024 / 1024; },
+        getAllVMsOfDatastore: function (datastore) { needs("datastore", datastore); return datastore.vm.slice(); }
+    });
+
+    addModule("com.vmware.library.vc.folder", {
+        getAllVirtualMachinesByFolder: function (vmFolder) { needs("vmFolder", vmFolder); return vmFolder.vm.slice(); },
+        getAllVirtualMachinesByFolderIncludingSubFolders: function (vmFolder) {
+            needs("vmFolder", vmFolder);
+            var out = [];
+            (function walk(f) {
+                f.childEntity.forEach(function (c) {
+                    if (c.vimType === "Folder") walk(c);
+                    else if (c.vimType === "VirtualMachine") out.push(c);
+                });
+            })(vmFolder);
+            return out;
+        },
+        createFolder: function (parentFolder, name) { needs("parentFolder", parentFolder); return parentFolder.createFolder(name); }
+    });
+
+    addModule("com.vmware.library.vc.network", {
+        getNetworksForLabel: function (label) {
+            return (vcTypes.Network || []).filter(function (n) { return n.name === label; });
+        }
+    });
+
+    addModule("com.vmware.library.vc.resourcePool", {
+        getAllResourcePool: function () { return (vcTypes.ResourcePool || []).slice(); }
     });
 
     // User-defined actions from the Mocks panel: { "com.acme": { "add": "function(a,b){return a+b;}" } }
@@ -1503,7 +2027,7 @@
         if (v instanceof Date) return v.toString();
         if (v.__vroType) return v.name !== undefined ? v.__vroType + "<" + v.name + ">" : String(v);
         if (v instanceof Properties) {
-            var pk = v.keys(), pin = new Array(depth + 2).join("  ");
+            var pk = Object.keys(v), pin = new Array(depth + 2).join("  ");
             if (!pk.length) return "Properties {}";
             return "Properties {\n" + pk.map(function (k) {
                 return pin + k + ": " + inspect(v.get(k), depth + 1);

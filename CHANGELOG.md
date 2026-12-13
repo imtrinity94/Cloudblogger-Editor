@@ -2,6 +2,21 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.11.0 — 2026-12-13
+
+### Added
+- 15 new samples in three Library groups: virtual machines (power cycle, bulk start, snapshot-change-rollback, keep newest N snapshots, deploy from template with customization, safe decommission); clusters, hosts and storage (cluster health, host maintenance mode with DRS, least-loaded host, datastore free-space alert, where a VM lives); folders, pools and networks (folder tree, create a folder path, pool usage, VMs on a port group).
+- About 35 built-in Library actions mocked under their real module, name, inputs and return type: `com.vmware.library.vc.vm`, `.vm.power`, `.vm.snapshot`, `.host`, `.cluster`, `.datastore`, `.folder`, `.network` and `.resourcePool`. The bodies are this console's own.
+- Richer vCenter inventory: a second cluster with DRS off, two more hosts, a nearly full datastore, a DMZ port group, four more VMs, VM folders and resource pools. Clusters, hosts, pools, folders, datastores and networks now list their VMs, and clusters have DRS / HA settings and a summary.
+- vCenter behaviour: snapshots form a tree (new ones are children of the current snapshot, remove with or without children, revert restores hardware and power state), `cloneVM_Task` (a template needs a pool), `migrateVM_Task`, `relocateVM_Task`, host maintenance mode (evacuates with fully automated DRS, refuses otherwise), folder create / move / destroy, `markAsTemplate`, and `destroy_Task` refuses a running VM.
+- `VcPlugin.getAllResourcePools`, `getAllVmFolders`, `getAllHostFolders`, `getAllVirtualMachineSnapshots` and `vimHosts`.
+
+### Changed
+- Header like VCFA Ledger and vRO Peekage: borderless 42px icon buttons (GitHub, sun / moon theme), pill page links with an icon and label (Examples, About), and an outlined pill for the page's one action. The Result / Logs / Mocks tabs are a segmented pill with a raised active tab.
+
+### Fixed
+- `Properties` now matches a 9.1.1 server: `keys` is an array property (`p.keys()` throws), and `values`, `size`, `containsKey`, `isEmpty` and `clear` don't exist.
+
 ## 3.10.0 — 2026-12-13
 
 ### Added

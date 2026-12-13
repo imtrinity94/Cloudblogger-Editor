@@ -80,7 +80,7 @@ test("for each (JS 1.7) works", both, "var s=0; for each (var v in [1,2,3]) s+=v
 test("E4X works", both, "var x = <vm><name>web-01</name></vm>; return x.name.toString();", ok("web-01"));
 test("no console object", ["91x"], "return typeof console;", ok("undefined"));
 test("VcPlugin VMs", both, "return VcPlugin.getAllVirtualMachines().map(function(v){return v.name;}).join();",
-    ok("web-01,web-02,db-01,test-win-01,app-01,tpl-ubuntu-24"));
+    ok("web-01,web-02,db-01,test-win-01,app-01,tpl-ubuntu-24,edge-lb-01,jump-01,dev-api-01,dev-api-02"));
 test("VcPlugin xpath filter", both, "return VcPlugin.getAllVirtualMachines(null, \"xpath:name[matches(.,'web.*')]\").length;", ok("2"));
 test("power on + wait task", both,
     "var vm = Server.findForType('VC:VirtualMachine', 'vcsa01.vmw.lab,vm-104');\n" +
@@ -103,7 +103,9 @@ test("REST canned route", both,
     "var r = h.createRequest('POST', '/networks/1/next-ip', '{}').execute();\nreturn r.statusCode + ' ' + JSON.parse(r.contentAsString).ip;",
     ok("201 10.10.10.50"));
 test("REST unknown route is 404", both, "var h=new RESTHost('x'); h.url='https://nowhere'; return h.createRequest('GET','/a',null).execute().statusCode;", ok("404"));
-test("Properties", both, "var p = new Properties(); p.put('a', 1); p.put('b', 2); p.remove('a'); return p.keys().join() + p.get('b');", ok("b2"));
+test("Properties", both, "var p = new Properties(); p.put('a', 1); p.put('b', 2); p.remove('a'); return p.keys.join() + p.get('b');", ok("b2"));
+test("Properties.keys is a property, as on the server", both, "var p = new Properties(); p.put('a', 1); return typeof p.keys + '|' + typeof p.values + '|' + typeof p.size;", ok("object|undefined|undefined"));
+test("Properties.keys() throws, as on the server", both, "var p = new Properties(); p.put('a', 1); return p.keys();", err(/TypeError/));
 test("LockingSystem", both, "LockingSystem.lock('x','me'); return LockingSystem.lock('x','other');", ok("false"));
 test("unknown module is clear", both, "System.getModule('com.acme').foo();", err(/Module 'com\.acme' not found/));
 test("user mock action", both, "return System.getModule('com.example.utils').toUpperSnake('vmName');", ok("VM_NAME"));
@@ -241,8 +243,34 @@ test("stub: primitive defaults", both, "var c = new SSHCommand(); return [typeof
     r => r.ok ? null : JSON.stringify(r.error));
 test("stub: writable attribute keeps value", both, "var m = new EmailMessage(); m.subject = 'hi'; return m.subject;", ok("hi"));
 test("stub: unknown class stays undefined", both, "return typeof NoSuchClassAnywhere;", ok("undefined"));
-test("stub: hand-written mocks keep priority", both, "return typeof Properties.prototype.keys + '|' + new RESTHost('x').name;", ok("function|x"));
-test("stub: hand-written VcPlugin gains catalog members", both, "return VcPlugin.getAllResourcePools().length + '|' + VcPlugin.allVirtualMachines.length;", ok("0|6"));
+test("stub: hand-written mocks keep priority", both, "return typeof Properties.prototype.put + '|' + new RESTHost('x').name;", ok("function|x"));
+// vCenter inventory links and the built-in Library actions (3.11.0)
+const L = "var lib = function (m) { return System.getModule('com.vmware.library.vc.' + m); };\nvar wait = System.getModule('com.vmware.library.vc.basic').vim3WaitTaskEnd;\n";
+test("library: cluster, host and pool links", both, L +
+    "var c = Server.findForType('VC:ClusterComputeResource', 'domain-c8');\n" +
+    "return [lib('cluster').getAllHostSystemsOfCluster(c).length, lib('cluster').getAllVMsOfCluster(c).length, lib('cluster').drsEnabledCluster(c), lib('host').getAllVMsOfHost(c.host[0]).length, lib('resourcePool').getAllResourcePool().length].join();",
+    ok("3,5,true,3,5"));
+test("library: folders include subfolders", both, L +
+    "var f = Server.findForType('VC:VmFolder', 'group-v40');\nreturn lib('folder').getAllVirtualMachinesByFolder(f).length + '/' + lib('folder').getAllVirtualMachinesByFolderIncludingSubFolders(f).length + '/' + lib('folder').createFolder(f, 'New').parent.name;",
+    ok("3/4/Production"));
+test("library: snapshot tree, remove oldest, revert", both, L +
+    "var vm = Server.findForType('VC:VirtualMachine', 'vm-109');\nlib('vm.snapshot').removeOldestSnapshotOfVM(vm, 1);\n" +
+    "wait(lib('vm.snapshot').createSnapshot(vm, 'pre', '', false, false));\nvar names = lib('vm.snapshot').getAllSnapshotsOfVM(vm).map(function (s) { return s.name; }).join('>');\n" +
+    "wait(lib('vm.power').startVM(vm));\nwait(lib('vm.snapshot').revertToCurrentSnapshot(vm));\nreturn names + '|' + vm.snapshot.currentSnapshot.name + '|' + vm.runtime.powerState.value;",
+    ok("before-api-v2>nightly>pre|pre|poweredOff"));
+test("library: clone from template needs a pool", both, L +
+    "var tpl = Server.findForType('VC:VirtualMachine', 'vm-105'); var f = Server.findForType('VC:VmFolder', 'group-v45');\n" +
+    "try { wait(tpl.cloneVM_Task(f, 'x', new VcVirtualMachineCloneSpec())); } catch (e) { System.log(e.message); }\n" +
+    "var spec = new VcVirtualMachineCloneSpec(); spec.location = new VcVirtualMachineRelocateSpec(); spec.location.pool = Server.findForType('VC:ResourcePool', 'resgroup-52'); spec.powerOn = true;\n" +
+    "var vm = wait(tpl.cloneVM_Task(f, 'dev-api-03', spec));\nreturn vm.runtime.host.parent.name + '|' + vm.parent.name + '|' + vm.runtime.powerState.value;",
+    r => r.ok && r.result === "Cluster-02-Edge|Dev|poweredOn" && r.logs.some(function (l) { return /spec.location.pool/.test(l.msg); }) ? null : JSON.stringify(r.result || r.error));
+test("library: maintenance mode evacuates with DRS, refuses without", both, L +
+    "wait(Server.findForType('VC:HostSystem', 'host-10').enterMaintenanceMode_Task(0, false));\n" +
+    "try { wait(Server.findForType('VC:HostSystem', 'host-13').enterMaintenanceMode_Task(0, false)); return 'no error'; } catch (e) { return Server.findForType('VC:HostSystem', 'host-10').vm.filter(function (v) { return v.runtime.powerState.value === 'poweredOn'; }).length + '|' + /DRS is not fully automated/.test(e.message); }",
+    ok("0|true"));
+test("library: destroyVm refuses a powered-on VM", both, L +
+    "lib('vm').destroyVm(Server.findForType('VC:VirtualMachine', 'vm-101'));", err(/must be powered off/));
+test("stub: hand-written VcPlugin gains catalog members", both, "return VcPlugin.getAllVirtualApps().length + '|' + VcPlugin.allVirtualMachines.length;", ok("0|10"));
 test("stub: mock VM keeps fixture data and gains catalog methods", both,
     "var vm = VcPlugin.getAllVirtualMachines()[0]; var t = typeof vm.refreshStorageInfo === 'function' ? 'fn' : 'none'; var task = vm.reconfigVM_Task(new VcVirtualMachineConfigSpec());\n" +
     "var t2 = vm.upgradeVM_Task('vmx-21'); System.getModule('com.vmware.library.vc.basic').vim3WaitTaskEnd(t2, true, 1);\n" +
