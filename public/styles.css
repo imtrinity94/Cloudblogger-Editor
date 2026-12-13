@@ -317,7 +317,6 @@ body[cds-theme="dark"] .cbe-head-icon .ico-moon { display: block; }
     overflow-y: hidden; flex-shrink: 0; scrollbar-width: none;
 }
 .cbe-tabs::-webkit-scrollbar { display: none; }
-.cbe-editor > .cbe-tabs { margin-top: 4px; }
 .cbe-tab {
     height: 30px; padding: 0 12px; flex: none;
     border: 0; border-radius: 999px; background: none; cursor: pointer;
@@ -328,7 +327,7 @@ body[cds-theme="dark"] .cbe-head-icon .ico-moon { display: block; }
 
 /* Script card: editor on the left, API Explorer and Inputs on the right */
 .cbe-work {
-    flex: 1 1 58%; min-height: 160px; display: flex; gap: 0; margin-top: 10px;
+    flex: 1 1 58%; min-height: 160px; display: flex; gap: 0; margin-top: 8px;
     border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--card-shadow);
     background: var(--surface); overflow: hidden;
 }

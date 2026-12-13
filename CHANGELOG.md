@@ -2,6 +2,11 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.11.2 — 2026-12-13
+
+### Removed
+- The lone "Script" tab above the code editor. It never switched anything; the code card now sits right under the title row.
+
 ## 3.11.1 — 2026-12-13
 
 ### Fixed

@@ -93,7 +93,6 @@
         output: byId("output"),
         sidebar: byId("sidebar"),
         inputs: byId("inputs"),
-        editorTitle: byId("editorTitle"),
         fixtureError: byId("fixtureError"),
         severity: byId("logSeverity")
     };
