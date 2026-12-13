@@ -1,71 +1,78 @@
 /*
- * Cloudblogger Editor — styled after the VCF Operations Orchestrator 9.1 action editor
- * (Clarity), using values read from a live 9.1.2 UI: Metropolis type, 32px uppercase
- * buttons, underline tabs, the Result / Inputs data grid and the black log stream.
- * Light is the default, as in Orchestrator; body[cds-theme="dark"] is the dark palette.
+ * Cloudblogger Editor — "stone and emerald" theme: warm stone neutrals, an emerald accent,
+ * a charcoal header and a warm near-black log stream.
+ * Light is the default; body[cds-theme="dark"] is the dark palette.
  */
 
-/* The Metropolis build Clarity ships (@clr/ui, MIT): the same faces Orchestrator 9.1 loads. */
+/* Metropolis (public domain, from @clr/ui, MIT). */
 @font-face { font-family: Metropolis; font-weight: 200; font-style: normal; font-display: swap; src: url(fonts/metropolis-200.woff) format("woff"); }
 @font-face { font-family: Metropolis; font-weight: 400; font-style: normal; font-display: swap; src: url(fonts/metropolis-400.woff) format("woff"); }
 @font-face { font-family: Metropolis; font-weight: 500; font-style: normal; font-display: swap; src: url(fonts/metropolis-500.woff) format("woff"); }
 @font-face { font-family: Metropolis; font-weight: 600; font-style: normal; font-display: swap; src: url(fonts/metropolis-600.woff) format("woff"); }
 
 :root {
-    --card-shadow: 0 1px 3px rgba(27, 43, 50, 0.12), 0 1px 1px rgba(27, 43, 50, 0.06);
+    --card-shadow: 0 1px 3px rgba(28, 25, 23, 0.12), 0 1px 1px rgba(28, 25, 23, 0.06);
     --sans: Metropolis, "Avenir Next", "Helvetica Neue", Arial, sans-serif;
-    --mono: Consolas, "Courier New", monospace;     /* Orchestrator's script editor */
-    --log-mono: monospace;                          /* Orchestrator's log stream */
+    --mono: Consolas, "Courier New", monospace;
+    --log-mono: monospace;
 
-    --bg: #fcfdfd;
+    --bg: #fafaf9;
     --surface: #ffffff;
-    --surface-2: #f1f6f8;          /* data grid header, selected row */
-    --nav-bg: #f4f6f7;
-    --nav-active: #d8e3e9;
-    --text: #1b2b32;
-    --text-strong: #21333b;
-    --text-2: #3a4d55;
-    --title: #2d4048;
-    --muted: #6a7a81;
-    --line: #cbd4d8;
-    --line-input: #6a7a81;
-    --accent: #0079ad;
-    --accent-hover: #004d8a;
+    --surface-2: #f1f4f1;          /* data grid header, selected row */
+    --nav-bg: #f5f5f4;
+    --nav-active: #dcefe5;
+    --text: #1c1917;
+    --text-strong: #0c0a09;
+    --text-2: #44403c;
+    --title: #292524;
+    --muted: #78716c;
+    --line: #d6d3d1;
+    --line-input: #78716c;
+    --accent: #047857;
+    --accent-hover: #065f46;
     --on-accent: #ffffff;
-    --disabled-bg: #aeb8bc;
-    --disabled-fg: #6a7a81;
-    --ok: #318700;
-    --warn: #c25400;
-    --err: #c21d00;
-    --header-bg: #0d233a;
-    --header-fg: #e3eaed;
-    --banner-bg: #0079ad;
+    --disabled-bg: #d6d3d1;
+    --disabled-fg: #78716c;
+    --ok: #15803d;
+    --warn: #b45309;
+    --err: #b91c1c;
+    --ok-tint: rgba(21, 128, 61, 0.08);
+    --err-tint: rgba(185, 28, 28, 0.08);
+    --header-bg: #1c1917;
+    --header-fg: #e7e5e4;
+    --banner-bg: #065f46;
     --banner-fg: #ffffff;
+    --dot-busy: #fbbf24;
+    --dot-ready: #34d399;
+    --dot-error: #f87171;
 }
 
 body[cds-theme="dark"] {
-    --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-    --bg: #1b2a32;
-    --surface: #21333b;
-    --surface-2: #29414e;
-    --nav-bg: #17242b;
-    --nav-active: #324f61;
-    --text: #e9ecef;
+    --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    --bg: #1c1917;
+    --surface: #24201e;
+    --surface-2: #2e2926;
+    --nav-bg: #171412;
+    --nav-active: #1f3a30;
+    --text: #f5f5f4;
     --text-strong: #ffffff;
-    --text-2: #c1cdd4;
-    --title: #e9ecef;
-    --muted: #8c9ba5;
-    --line: #485764;
-    --line-input: #8c9ba5;
-    --accent: #49afd9;
-    --accent-hover: #89cbdf;
-    --on-accent: #0f171c;
-    --disabled-bg: #3e5160;
-    --disabled-fg: #8c9ba5;
-    --ok: #5eb715;
-    --warn: #ffdc0b;
-    --err: #f54f47;
-    --banner-bg: #0079ad;
+    --text-2: #d6d3d1;
+    --title: #f5f5f4;
+    --muted: #a8a29e;
+    --line: #44403c;
+    --line-input: #a8a29e;
+    --accent: #34d399;
+    --accent-hover: #6ee7b7;
+    --on-accent: #052e22;
+    --disabled-bg: #3a3431;
+    --disabled-fg: #a8a29e;
+    --ok: #4ade80;
+    --warn: #fbbf24;
+    --err: #f87171;
+    --ok-tint: rgba(74, 222, 128, 0.1);
+    --err-tint: rgba(248, 113, 113, 0.1);
+    --header-bg: #110f0e;
+    --banner-bg: #065f46;
 }
 
 * { box-sizing: border-box; }
@@ -114,15 +121,15 @@ body.cbe-banner-hidden .cbe-banner { display: none; }
 }
 .logo { width: 28px; height: 28px; }
 .cbe-brand { display: flex; flex-direction: column; line-height: 18px; }
-.cbe-brand .t1 { font-size: 15px; font-weight: 500; color: #ffffff; letter-spacing: 0; }
+.cbe-brand .t1 { font-size: 15px; font-weight: 500; color: #fafaf9; letter-spacing: 0; }
 .cbe-brand .t2 { font-size: 13px; color: var(--header-fg); opacity: 0.85; }
 .cbe-link-note { font-size: 12px; opacity: 0.75; margin-left: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cbe-status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--header-fg); max-width: 380px; }
 .cbe-status .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cbe-status .dot { width: 8px; height: 8px; border-radius: 50%; background: #ffdc0b; flex: none; }
-.cbe-status.ready .dot { background: #5eb715; }
+.cbe-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dot-busy); flex: none; }
+.cbe-status.ready .dot { background: var(--dot-ready); }
 .cbe-status.busy .dot { animation: pulse 1.4s ease-in-out infinite; }
-.cbe-status.error .dot { background: #f54f47; }
+.cbe-status.error .dot { background: var(--dot-error); }
 .cbe-retry {
     height: 24px; padding: 0 10px; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 4px;
     background: transparent; color: var(--header-fg); font: 600 11px/22px inherit; font-family: inherit;
@@ -173,7 +180,7 @@ body[cds-theme="dark"] .cbe-head-icon .ico-moon { display: none; }
     cursor: pointer;
 }
 .cbe-select:focus { outline: none; border-bottom: 2px solid var(--accent); }
-.cbe-select option { color: #1b2b32; background: #ffffff; }
+.cbe-select option { color: var(--text); background: var(--surface); }
 .cbe-input {
     height: 24px; padding: 0 8px;
     font: 13px var(--sans); color: var(--text-strong); letter-spacing: -0.1px;
@@ -225,9 +232,9 @@ body[cds-theme="dark"] .cbe-head-icon .ico-moon { display: none; }
 .cbe-state {
     margin-left: 8px; padding: 0 10px; height: 22px; line-height: 20px;
     border: 1px solid var(--ok); border-radius: 11px;
-    font-size: 12px; color: var(--text); background: rgba(94, 183, 21, 0.08);
+    font-size: 12px; color: var(--text); background: var(--ok-tint);
 }
-.cbe-state.fail { border-color: var(--err); background: rgba(245, 79, 71, 0.08); }
+.cbe-state.fail { border-color: var(--err); background: var(--err-tint); }
 .cbe-state.busy { border-color: var(--line-input); background: transparent; }
 
 /* Tabs (Clarity .nav): 14px, underline on the active one */
@@ -348,17 +355,18 @@ body.cbe-side-hidden .cbe-side-rail:not([hidden]) { display: flex; }
 .cbe-toggles button.on { background: var(--accent); color: var(--on-accent); }
 
 #output {
-    --log-fg: #dadada;
-    --log-system: #89cbdf;
-    --log-server: #be90d6;
-    --log-ts: #a7a7a7;
-    --log-line: #2a3a44;
-    --lvl-info: #49afd9;
-    --lvl-debug: #00968b;
-    --lvl-warn: #fdd00a;
-    --lvl-err: #f54f47;
+    --log-bg: #141210;
+    --log-fg: #e7e5e4;
+    --log-system: #e7e5e4;
+    --log-server: #c4b5fd;
+    --log-ts: #8a827c;
+    --log-line: #2c2724;
+    --lvl-info: #60a5fa;
+    --lvl-debug: #a8a29e;
+    --lvl-warn: #fbbf24;
+    --lvl-err: #f87171;
     flex: 1; display: flex; min-height: 0;
-    background: #0f171c; color: var(--log-fg);
+    background: var(--log-bg); color: var(--log-fg);
     font: 14px/20px var(--log-mono); letter-spacing: -0.1px;
 }
 #output .empty { padding: 12px; color: var(--log-ts); }
@@ -374,7 +382,7 @@ body.cbe-side-hidden .cbe-side-rail:not([hidden]) { display: flex; }
 .log-line.server .msg { color: var(--log-server); }
 .log-line.note { color: var(--log-ts); }
 .log-line.hidden { display: none; }
-.log-line mark { background: #fdd00a; color: #0f171c; border-radius: 2px; }
+.log-line mark { background: var(--lvl-warn); color: var(--log-bg); border-radius: 2px; }
 
 .result-box { margin: 10px 12px; border: 1px solid var(--log-line); border-radius: 4px; }
 .result-box h5 { margin: 0; padding: 4px 8px; border-bottom: 1px solid var(--log-line); font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: 0.5px; color: var(--log-ts); }

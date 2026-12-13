@@ -2,6 +2,13 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.6.0 — 2026-12-13
+
+### Changed
+- **New colour theme, "stone and emerald",** to give the editor its own look instead of the Clarity / Orchestrator palette: warm stone greys in place of cool blue-greys, an emerald accent in place of Clarity blue, a charcoal header in place of navy, and an emerald logo ring. Dark mode follows the same scheme. All text and accent pairs meet the 4.5:1 contrast minimum.
+- **Log viewer colours** are now the editor's own: a warm near-black background, light text, blue INFO, grey DEBUG, amber WARNING, red ERROR and lavender for `Server.*` events.
+- All colours are now theme tokens in `styles.css`; no hard-coded colours are left in the components.
+
 ## 3.5.0 — 2026-12-11
 
 ### Changed
