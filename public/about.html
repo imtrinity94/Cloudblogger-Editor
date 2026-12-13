@@ -9,6 +9,9 @@
     <link rel="stylesheet" href="styles.css">
     <style>
         body { display: block; overflow: auto; }
+        /* The editor sizes its header through flex; this page isn't a flex column, so give it the height directly. */
+        .cbe-header { height: 58px; padding: 0 20px; gap: 12px; }
+        .cbe-header .cbe-btn { margin-right: 2px; }
         .ab-wrap { max-width: 1040px; margin: 0 auto; padding: 32px 20px 56px; }
         .ab-hero h1 { margin: 0 0 10px; font: 700 30px/1.2 var(--sans); letter-spacing: -0.4px; color: var(--title); }
         .ab-hero p { margin: 0; max-width: 760px; font-size: 16px; line-height: 1.6; color: var(--text-2); }
@@ -67,7 +70,7 @@
 
     <header class="cbe-header">
         <svg class="logo" width="30" height="30" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="8" y="12" width="48" height="40" rx="5" fill="var(--brand-fg)"/><path d="M8 21h48" stroke="var(--bg)" stroke-width="2.5" opacity=".35"/><path d="M17 30l7 5.5-7 5.5" stroke="var(--brand-amber)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M29 41h14M17 47h8" stroke="var(--bg)" stroke-width="3" stroke-linecap="round" opacity=".55"/></svg>
-        <a class="cbe-brand" href="./" style="text-decoration: none;"><span class="brand-name"><b>Cloudblogger</b> Editor</span><span class="brand-version">v3.9.0</span></a>
+        <a class="cbe-brand" href="./" style="text-decoration: none;"><span class="brand-name"><b>Cloudblogger</b> Editor</span><span class="brand-version">v3.9.1</span></a>
         <span class="cbe-spacer"></span>
         <a class="cbe-btn primary sm" href="./">Open the editor</a>
         <button class="cbe-head-icon" id="themeBtn" title="Switch theme" aria-label="Switch theme">

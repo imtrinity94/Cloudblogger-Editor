@@ -1132,6 +1132,7 @@
     // progress for 30 s, reload once (CheerpJ can only start once per page); if the second try
     // stalls too, stop and offer a Retry button.
     var STALL_MS = 30000;
+    var JAVA_START_MS = 180000;
     var TRY_KEY = "cbe.bootTry";
     var PENDING_KEY = "cbe.pendingEmbed";
     function bootTries() {
@@ -1162,18 +1163,25 @@
     }
     // Wraps one start-up step: if it takes longer than STALL_MS, treat start-up as stalled.
     // Time while the tab is in the background doesn't count: Chrome slows background tabs on purpose.
-    function watched(promise) {
-        var t = null;
+    // limitMs: how long this step may take (default STALL_MS). slowText: shown once STALL_MS has passed on a
+    // longer step, so a slow but working download says so instead of looking stuck (3.9.1).
+    function watched(promise, limitMs, slowText) {
+        var t = null, s = null;
+        var limit = limitMs || STALL_MS;
         function arm() {
             t = setTimeout(function () {
                 if (document.hidden) arm();
                 else onStall();
-            }, STALL_MS);
+            }, limit);
         }
         arm();
+        if (slowText && limit > STALL_MS) {
+            s = setTimeout(function () { if (!stalled) busy(slowText); }, STALL_MS);
+        }
         // Promise.resolve first: CheerpJ's own thenables (e.g. lib.vroconsole.Launcher) don't chain like real
         // promises, so calling their then() directly lost the value (3.3.1).
-        return Promise.resolve(promise).then(function (v) { clearTimeout(t); return v; }, function (e) { clearTimeout(t); throw e; });
+        return Promise.resolve(promise).then(function (v) { clearTimeout(t); clearTimeout(s); return v; },
+            function (e) { clearTimeout(t); clearTimeout(s); throw e; });
     }
     byId("engineRetry").addEventListener("click", function () { location.reload(); });
 
@@ -1231,7 +1239,12 @@
         busy("Starting Java runtime (first visit can take ~30s)…");
         // Java 11 runtime: Rhino 1.9.1 (Orchestrator 9.1) needs it.
         return watched(cheerpjInit({ status: "none", version: 11 }))
-            .then(function () { return watched(cheerpjRunLibrary("/app/" + engineDir + "/launcher.jar")); })
+            // Starting Java downloads the Java class library from leaningtech.com; on a slow connection that
+            // takes minutes while still progressing, so this step gets 3 minutes before it counts as stalled.
+            .then(function () {
+                return watched(cheerpjRunLibrary("/app/" + engineDir + "/launcher.jar"), JAVA_START_MS,
+                    "Still downloading the Java runtime from leaningtech.com (slow connection)…");
+            })
             .then(function (lib) { return watched(lib.vroconsole.Launcher); })
             .then(function (L) {
                 launcher = L;

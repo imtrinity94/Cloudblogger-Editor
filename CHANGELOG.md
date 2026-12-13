@@ -2,6 +2,12 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.9.1 — 2026-12-13
+
+### Fixed
+- **Java engine page failed on slow connections.** Starting Java downloads the Java class library from leaningtech.com; at about 165 KB/s that takes well over 30 seconds while still progressing, and the 3.1.8 watchdog treated it as a stall, reloaded mid-download and then gave up. That step now gets 3 minutes; after 30 seconds the status says "Still downloading the Java runtime from leaningtech.com (slow connection)…" instead of restarting. The other start-up steps keep the 30-second limit.
+- About page: the top bar is 58px high with proper spacing, as in the editor (it had collapsed to about 34px).
+
 ## 3.9.0 — 2026-12-13
 
 ### Added
