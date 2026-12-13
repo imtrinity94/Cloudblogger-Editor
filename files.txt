@@ -1,0 +1,6 @@
+total 1532
+drwxr-xr-x 2 runner runner    4096 Dec 13 13:02 .
+drwxr-xr-x 8 runner runner    4096 Dec 13 13:02 ..
+-rw-r--r-- 1 runner runner    5494 Dec 13 13:02 build.log
+-rw-r--r-- 1 runner runner 1549838 Dec 13 13:02 engine.js
+-rw-r--r-- 1 runner runner       0 Dec 13 13:02 files.txt
