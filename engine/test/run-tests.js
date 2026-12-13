@@ -255,6 +255,14 @@ require(path.join(PUB, "samples.js"));
 window.VRO_SAMPLES.forEach(g => g.items.filter(x => /^pl-|^engine-912$/.test(x.id)).forEach(x => {
     test("sample " + x.id + " runs", x.id === "engine-912" ? ["91x"] : both, x.code, r => r.ok ? null : JSON.stringify(r.error), { inputs: x.inputs });
 }));
+// Every sample must at least parse on 9.1 (3.10.0: the Modern JavaScript sample used a loop form 9.1 rejects).
+// Runtime errors are fine (some samples fail on purpose); syntax errors are not.
+window.VRO_SAMPLES.forEach(g => g.items.forEach(x => {
+    if (process.env.CBE_TEAVM && x.id === "e4x") return;   // E4X is not in the TeaVM build
+    test("sample " + x.id + " parses", ["91x"], x.code,
+        r => (!r.ok && r.error && /SyntaxError/.test(String(r.error.name) + String(r.error.message))) ? JSON.stringify(r.error) : null,
+        { inputs: x.inputs });
+}));
 
 // ------------------------------------------------------------- feature matrix
 

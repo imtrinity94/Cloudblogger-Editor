@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cloudblogger Editor — run Orchestrator scripts on the real Rhino engine</title>
+    <meta name="description" content="Write and test VCF Operations Orchestrator 9.1 JavaScript in your browser, on the real Rhino 1.9.1 engine with the server's settings, mocked vCenter and REST, and the full scripting API.">
+    <link rel="canonical" href="https://cloudblogger-editor.vercel.app/landing.html">
+    <link rel="preload" href="fonts/plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        body { display: block; overflow: auto; }
+        .cbe-header { height: 58px; padding: 0 20px; gap: 12px; }
+        a.cbe-btn { text-decoration: none; }
+        .lp-nav { display: flex; gap: 2px; }
+        .lp-nav a { padding: 7px 12px; border-radius: 999px; color: var(--text-2); text-decoration: none; font-size: 14px; }
+        .lp-nav a:hover { background: var(--nav-hover); color: var(--text); }
+
+        .lp-wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px 64px; }
+        .lp-hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 40px; align-items: center; padding: 56px 0 28px; }
+        .lp-hero h1 { margin: 0 0 14px; font: 700 44px/1.1 var(--sans); letter-spacing: -0.8px; color: var(--title); }
+        .lp-hero h1 .amber { color: #b87900; }
+        body[cds-theme="dark"] .lp-hero h1 .amber { color: #f5b53a; }
+        .lp-hero p.sub { margin: 0; font-size: 17px; line-height: 1.6; color: var(--text-2); max-width: 540px; }
+        .lp-cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
+        .lp-cta .cbe-btn { height: 40px; padding: 0 20px; font-size: 15px; }
+        .lp-facts { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 22px; color: var(--muted); font-size: 13px; }
+        .lp-facts span { display: inline-flex; align-items: center; gap: 6px; }
+        .lp-facts svg { width: 14px; height: 14px; color: var(--ok); flex: none; }
+
+        /* Static preview of a run: no animation. */
+        .lp-shot { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 10px 30px rgba(28, 34, 32, 0.08); overflow: hidden; }
+        .lp-shot-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+        .lp-shot-bar b { font: 600 14px var(--sans); color: var(--text-strong); }
+        .lp-shot-bar .run { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 11px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: 500 12.5px var(--sans); }
+        .lp-shot-bar .run svg { width: 11px; height: 11px; }
+        .lp-shot-bar .done { height: 24px; padding: 0 10px; border-radius: 999px; background: var(--ok-tint); color: var(--ok); font: 500 12px/24px var(--sans); }
+        .lp-code { margin: 0; padding: 12px 14px; font: 12.5px/1.65 var(--mono); color: var(--text); white-space: pre; overflow: hidden; }
+        .lp-code .k { color: #7c3aed; } .lp-code .s { color: #0f7b3f; } .lp-code .c { color: var(--muted); } .lp-code .f { color: #1d4ed8; }
+        body[cds-theme="dark"] .lp-code .k { color: #c4a7ff; } body[cds-theme="dark"] .lp-code .s { color: #7ee2a8; } body[cds-theme="dark"] .lp-code .f { color: #8fb4ff; }
+        .lp-log { margin: 0; padding: 10px 14px 12px; background: #0f172a; color: #d6e2f0; font: 12px/1.7 var(--mono); white-space: pre; overflow-x: auto; }
+        .lp-log .ts { color: #8391a7; } .lp-log .i { color: #60a5fa; } .lp-log .w { color: #fbbf24; font-weight: 600; }
+
+        .lp-sec { margin-top: 48px; }
+        .lp-sec > h2 { margin: 0 0 6px; font: 700 24px/1.25 var(--sans); letter-spacing: -0.3px; color: var(--title); }
+        .lp-sec > p.lead { margin: 0 0 18px; color: var(--text-2); max-width: 760px; line-height: 1.55; }
+        .lp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+        .lp-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .lp-card { display: flex; flex-direction: column; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--card-shadow); padding: 16px 18px; }
+        .lp-card h3 { margin: 0; font: 600 15px/1.35 var(--sans); color: var(--text-strong); }
+        .lp-card p { margin: 0; color: var(--text-2); font-size: 14px; line-height: 1.55; flex: 1; }
+        .lp-card .tag { align-self: flex-start; font-size: 11.5px; font-weight: 500; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 2px 9px; }
+        .lp-card .links { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 4px; font-size: 14px; font-weight: 500; }
+        .lp-card .links a { color: var(--accent); text-decoration: none; }
+        .lp-card .links a:hover { text-decoration: underline; }
+        .lp-ico { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; background: var(--accent-soft); color: var(--accent); margin-bottom: 4px; }
+        .lp-ico svg { width: 17px; height: 17px; }
+
+        .lp-limits { display: flex; gap: 18px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--card-shadow); }
+        .lp-limits ul { margin: 6px 0 0; padding-left: 18px; color: var(--text-2); font-size: 14px; line-height: 1.6; }
+        .lp-limits h3 { margin: 0; font: 600 15px var(--sans); color: var(--text-strong); }
+        .lp-foot { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.6; }
+        .lp-foot a { color: var(--accent); }
+
+        @media (max-width: 900px) {
+            .lp-hero { grid-template-columns: 1fr; padding-top: 32px; }
+            .lp-hero h1 { font-size: 34px; }
+            .lp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 640px) {
+            .lp-grid, .lp-grid.two { grid-template-columns: 1fr; }
+            .lp-nav, .cbe-brand .brand-version, .cbe-header > .cbe-btn { display: none; }
+            .lp-limits { flex-direction: column; }
+        }
+    </style>
+</head>
+<body cds-theme="light">
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem("cbe.theme2") === "dark") document.body.setAttribute("cds-theme", "dark");
+                // Seeing this page once is enough: from now on, the editor's address opens the editor.
+                localStorage.setItem("cbe.landingSeen", "1");
+            } catch (e) { /* storage blocked */ }
+        })();
+    </script>
+
+    <header class="cbe-header">
+        <svg class="logo" width="30" height="30" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="8" y="12" width="48" height="40" rx="5" fill="var(--brand-fg)"/><path d="M8 21h48" stroke="var(--bg)" stroke-width="2.5" opacity=".35"/><path d="M17 30l7 5.5-7 5.5" stroke="var(--brand-amber)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M29 41h14M17 47h8" stroke="var(--bg)" stroke-width="3" stroke-linecap="round" opacity=".55"/></svg>
+        <a class="cbe-brand" href="landing.html" style="text-decoration: none;"><span class="brand-name"><b>Cloudblogger</b> Editor</span><span class="brand-version">v3.10.0</span></a>
+        <span class="cbe-spacer"></span>
+        <nav class="lp-nav" aria-label="Page">
+            <a href="#examples">Examples</a>
+            <a href="about.html">What it can do</a>
+            <a href="https://github.com/imtrinity94/Cloudblogger-Editor" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+        <a class="cbe-btn primary sm" href="./?editor">Open the editor</a>
+        <button class="cbe-head-icon" id="themeBtn" title="Switch theme" aria-label="Switch theme">
+            <svg class="ico-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+            <svg class="ico-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </button>
+    </header>
+
+    <main class="lp-wrap">
+        <section class="lp-hero">
+            <div>
+                <h1>Your Orchestrator scripts, on the real <span class="amber">Rhino</span> engine</h1>
+                <p class="sub">Write and test VCF Operations Orchestrator 9.1 JavaScript in your browser. It runs on Rhino 1.9.1 with the
+                    server's own engine settings, against mocked vCenter and REST data, with autocomplete for the whole scripting API.
+                    No server, no lab, nothing to install.</p>
+                <div class="lp-cta">
+                    <a class="cbe-btn primary" href="./?editor">Open the editor</a>
+                    <a class="cbe-btn" href="./#sample=rw-naming&amp;run=1">Run an example</a>
+                </div>
+                <div class="lp-facts">
+                    <span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>58 of 58 language checks match a real 9.1.1 server</span>
+                    <span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Ready in about a second</span>
+                    <span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Your scripts stay in your browser</span>
+                </div>
+            </div>
+            <div class="lp-shot" aria-hidden="true">
+                <div class="lp-shot-bar"><b>Next VM name</b><span class="done">Completed</span><span class="run"><svg viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z" fill="currentColor"/></svg>Run</span></div>
+<pre class="lp-code"><span class="c">// Next free hostname for "&lt;base&gt;-NN"</span>
+<span class="k">var</span> existing = <span class="f">VcPlugin</span>.getAllVirtualMachines(<span class="k">null</span>,
+    <span class="s">"xpath:name[matches(.,'"</span> + baseName + <span class="s">"-[0-9]+')]"</span>);
+<span class="k">var</span> used = existing.map(<span class="k">function</span> (vm) {
+    <span class="k">return</span> parseInt(vm.name.split(<span class="s">"-"</span>).pop(), 10);
+});
+<span class="f">System</span>.log(<span class="s">"Existing "</span> + baseName + <span class="s">" VMs: "</span> + ...);</pre>
+<pre class="lp-log"><span class="ts">2026-12-13 18:20:41.208 +05:30</span> <span class="i">INFO</span> Existing web VMs: web-01, web-02
+<span class="ts">2026-12-13 18:20:41.209 +05:30</span> <span class="i">INFO</span> Next name: web-03.vmw.lab</pre>
+            </div>
+        </section>
+
+        <section class="lp-sec">
+            <h2>What it does</h2>
+            <p class="lead">Built for writing and checking Orchestrator action code before it goes anywhere near a server.</p>
+            <div class="lp-grid">
+                <div class="lp-card">
+                    <span class="lp-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4L2 8l3.5 4M10.5 4L14 8l-3.5 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <h3>The real engine</h3>
+                    <p>Rhino 1.9.1, the engine Orchestrator 9.1 ships, with the language level, feature switches and Java rules read from a real 9.1.2 server.
+                        Syntax that fails on the server fails here, with the same message.</p>
+                </div>
+                <div class="lp-card">
+                    <span class="lp-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 6.5h12M5 9.5h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+                    <h3>Mocked vCenter and REST</h3>
+                    <p>VMs, hosts, clusters, tasks, REST hosts, configuration elements and mocked actions, all read from an inventory you can edit.
+                        Nothing touches real infrastructure.</p>
+                </div>
+                <div class="lp-card">
+                    <span class="lp-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.2 10.2L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+                    <h3>The whole scripting API</h3>
+                    <p>6,260 classes from the core and 12 plug-ins, from modernvroapi.in: autocomplete, hover docs and an API Explorer. Classes without a mock
+                        still run as stubs, so a script gets to the end.</p>
+                </div>
+                <div class="lp-card">
+                    <span class="lp-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M3 8h10M3 12h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+                    <h3>Logs and results like the server</h3>
+                    <p><code>System.log</code>, <code>warn</code>, <code>error</code> and <code>Server.log</code> lines read like Orchestrator's log, and the
+                        Result tab shows the return value and its type. Errors carry Orchestrator-style line numbers.</p>
+                </div>
+                <div class="lp-card">
+                    <span class="lp-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5l3-3M5 7L3.6 8.4a2.3 2.3 0 0 0 3.3 3.3L8.2 10.3M11 9l1.4-1.4a2.3 2.3 0 0 0-3.3-3.3L7.8 5.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+                    <h3>Share and embed</h3>
+                    <p>Every script can be shared as a link that opens and runs it. Docs and blogs can embed a runner under a code sample, as the
+                        VCF Orchestrator Guide does.</p>
+                </div>
+                <div class="lp-card">
+                    <span class="lp-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5l1.7 3.4 3.8.5-2.7 2.6.6 3.7L8 11l-3.4 1.7.6-3.7L2.5 6.4l3.8-.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
+                    <h3>Java classes and E4X too</h3>
+                    <p>Scripts that use <code>java.util</code>, the server's Java access setting or E4X XML literals run on the Java engine page,
+                        which starts more slowly but has them all.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="lp-sec" id="examples">
+            <h2>Try a working example</h2>
+            <p class="lead">Each one opens in the editor and runs straight away. Change the code or the inputs and run it again.</p>
+            <div class="lp-grid">
+                <div class="lp-card"><span class="tag">Real-world</span><h3>Next VM name</h3>
+                    <p>Works out the next free hostname for a <code>&lt;base&gt;-NN</code> naming standard and builds the FQDN from a configuration element.</p>
+                    <div class="links"><a href="./#sample=rw-naming&amp;run=1">Run it →</a></div></div>
+                <div class="lp-card"><span class="tag">vCenter</span><h3>Power on and wait for the task</h3>
+                    <p>Starts a VM, waits for the vCenter task with the library action, and logs the power state before and after.</p>
+                    <div class="links"><a href="./#sample=power-on&amp;run=1">Run it →</a></div></div>
+                <div class="lp-card"><span class="tag">REST</span><h3>REST call with retry and backoff</h3>
+                    <p>Calls a CMDB that always answers 503, retries with exponential backoff, then fails with a message an operator can act on.</p>
+                    <div class="links"><a href="./#sample=rw-retry&amp;run=1">Run it →</a></div></div>
+                <div class="lp-card"><span class="tag">VCF Automation</span><h3>Subscription: read inputProperties</h3>
+                    <p>An event broker subscription action that reads the payload and returns the custom properties to change.</p>
+                    <div class="links"><a href="./#sample=rw-vra-subscription&amp;run=1">Run it →</a></div></div>
+                <div class="lp-card"><span class="tag">Plug-ins</span><h3>AD lookup, XML report and mail</h3>
+                    <p>Active Directory, XML and Mail classes from the API catalog, running as stubs so the whole script goes through.</p>
+                    <div class="links"><a href="./#sample=pl-ad-xml-mail&amp;run=1">Run it →</a></div></div>
+                <div class="lp-card"><span class="tag">Compliance</span><h3>Compliance audit</h3>
+                    <p>Checks every VM for owner tags and VMware Tools status, and reports what's out of line.</p>
+                    <div class="links"><a href="./#sample=rw-compliance&amp;run=1">Run it →</a></div></div>
+            </div>
+        </section>
+
+        <section class="lp-sec">
+            <h2>In the VCF Orchestrator Guide</h2>
+            <p class="lead">The free guide to Orchestrator 9.x has runnable samples: press Run under the code and it runs here, in place.</p>
+            <div class="lp-grid">
+                <div class="lp-card"><h3>Hello World</h3>
+                    <p>A first scriptable task and a <code>sayHello</code> action, both runnable.</p>
+                    <div class="links"><a href="https://imtrinity94.github.io/vcf-orchestrator-guide/hello-world/" target="_blank" rel="noopener">Open in the guide ↗</a></div></div>
+                <div class="lp-card"><h3>The Rhino engine</h3>
+                    <p>What JavaScript Orchestrator accepts, with probes you can run to check the language level and engine version.</p>
+                    <div class="links"><a href="https://imtrinity94.github.io/vcf-orchestrator-guide/chapter-4/recipes/01-rhino-engine/" target="_blank" rel="noopener">Open in the guide ↗</a></div></div>
+                <div class="lp-card"><h3>Workflows against vCenter</h3>
+                    <p>Finding vCenters and VMs by name, with runnable <code>describeVcenters</code> and <code>findVmByName</code> samples.</p>
+                    <div class="links"><a href="https://imtrinity94.github.io/vcf-orchestrator-guide/chapter-8/recipes/01-vcenter-workflows/" target="_blank" rel="noopener">Open in the guide ↗</a></div></div>
+            </div>
+        </section>
+
+        <section class="lp-sec">
+            <h2>From the blog</h2>
+            <p class="lead">Posts from cloudblogger.co.in, each with a matching sample to run.</p>
+            <div class="lp-grid two">
+                <div class="lp-card"><h3>Orchestrator Rhino Engine 8.x vs 9.x</h3>
+                    <p>A guide to the modern JavaScript Orchestrator 9.x accepts, and what 8.x rejects.</p>
+                    <div class="links"><a href="https://cloudblogger.co.in/2025/11/23/orchestrator-rhino-engine-8-x-vs-9-x-comprehensive-guide-to-modern-javascript-in-vro/" target="_blank" rel="noopener">Read the post ↗</a><a href="./#sample=modern-js&amp;run=1">Run: Modern JavaScript on 9.1 →</a></div></div>
+                <div class="lp-card"><h3>Moving vRO code from 8.x to 9.x</h3>
+                    <p>What to check before you migrate code between the two engines.</p>
+                    <div class="links"><a href="https://cloudblogger.co.in/2026/12/05/vro-8-to-9-code-migration-checks/" target="_blank" rel="noopener">Read the post ↗</a><a href="./#sample=rw-modern-9x&amp;run=1">Run: ES6 snapshot report →</a></div></div>
+                <div class="lp-card"><h3>JavaScript to Java conversion limitation</h3>
+                    <p>Why filling <code>spec.deviceChange</code> after assigning <code>[]</code> silently loses the items, and the fix.</p>
+                    <div class="links"><a href="https://cloudblogger.co.in/2022/04/03/javascript-to-java-conversion-limitation-in-vro/" target="_blank" rel="noopener">Read the post ↗</a><a href="./#sample=cb-java-array&amp;run=1">Run: see it happen →</a></div></div>
+                <div class="lp-card"><h3>How to create a custom JS class in vRO</h3>
+                    <p><code>class</code> is reserved in Orchestrator, so build classes with constructors and prototypes.</p>
+                    <div class="links"><a href="https://cloudblogger.co.in/2023/03/16/how-to-create-a-custom-javascript-class-vro-cb10110/" target="_blank" rel="noopener">Read the post ↗</a><a href="./#sample=cb-classes&amp;run=1">Run: class without class →</a></div></div>
+            </div>
+        </section>
+
+        <section class="lp-sec">
+            <div class="lp-limits">
+                <div>
+                    <h3>Know the limits</h3>
+                    <ul>
+                        <li>The language is real; vCenter, REST and plug-ins are simulated. Nothing connects to your systems.</li>
+                        <li>Scripts run as an action. Workflows, polyglot actions and your server's own content aren't here.</li>
+                        <li>Test in a real Orchestrator before anything goes to production.</li>
+                    </ul>
+                </div>
+                <a class="cbe-btn" href="about.html" style="margin-left: auto; flex: none;">What it can and can't do</a>
+            </div>
+        </section>
+
+        <footer class="lp-foot">
+            Free and open source. Not affiliated with Broadcom or VMware. Rhino is MPL 2.0; the main engine is compiled with TeaVM (Apache 2.0);
+            the Java engine page uses CheerpJ under its Community licence. API data from <a href="https://modernvroapi.in" target="_blank" rel="noopener">modernvroapi.in</a>.
+            Part of a family of tools with <a href="https://vcfa-ledger.vercel.app/" target="_blank" rel="noopener">VCFA Ledger</a>.
+            Source: <a href="https://github.com/imtrinity94/Cloudblogger-Editor" target="_blank" rel="noopener">GitHub</a>.
+        </footer>
+    </main>
+
+    <script>
+        document.getElementById("themeBtn").addEventListener("click", function () {
+            var dark = document.body.getAttribute("cds-theme") !== "dark";
+            document.body.setAttribute("cds-theme", dark ? "dark" : "light");
+            try { localStorage.setItem("cbe.theme2", dark ? "dark" : "light"); } catch (e) { /* storage blocked */ }
+        });
+    </script>
+</body>
+</html>

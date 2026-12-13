@@ -32,6 +32,12 @@
     // (an older &v= parameter is accepted and ignored)
     // Link mode never overwrites the visitor's saved script.
     var link = readLink();
+    // Short sample links (3.10.0): #sample=<id> opens a built-in sample; &run=1 also runs it once ready.
+    var sampleLink = (function () {
+        var h = (location.hash || "").replace(/^#/, "");
+        var m = /(?:^|&)sample=([\w-]+)/.exec(h);
+        return m && !link ? { id: m[1], run: /(?:^|&)run=1(?:&|$)/.test(h) } : null;
+    })();
     function readLink() {
         var h = (location.hash || "").replace(/^#/, "");
         if (h.indexOf("code=") === -1) return null;
@@ -69,6 +75,9 @@
         inputs: [],
         fixtureText: null
     };
+    if (!state || typeof state !== "object") state = {};
+    if (!Array.isArray(state.inputs)) state.inputs = [];
+    if (!state.sample && !state.code) state.sample = "rw-naming";
 
     if (link) {
         state.code = link.code;
@@ -157,6 +166,17 @@
     // ------------------------------------------------------------- controls
 
     state.version = "91x";   // saved state from before 3.0.0 may name a removed engine
+    if (sampleLink) {
+        var linked = findSample(sampleLink.id);
+        if (linked) {
+            state.sample = linked.id;
+            state.code = linked.code;
+            state.inputs = (linked.inputs || []).map(function (x) { return { name: x.name, value: x.value }; });
+            if (linked.java) state.javaNative = true;
+        } else {
+            sampleLink = null;
+        }
+    }
 
     // Java access: the server's allow-native-object setting.
     var javaToggle = byId("javaToggle");
@@ -1224,7 +1244,11 @@
                 loadVroGlobals();
                 apiP.then(function () { window.CbeApi.prepare(); window.CbeApi.startTypes(); });
                 editorP.then(function () {
-                    if ((link && link.run === "1") || pendingRun) { pendingRun = false; run([state.version]); }
+                    if ((link && link.run === "1") || pendingRun || (sampleLink && sampleLink.run)) {
+                        pendingRun = false;
+                        if (sampleLink) sampleLink.run = false;
+                        run([state.version]);
+                    }
                     tellParent({ type: "cbe-ready" });
                 });
             });
@@ -1262,7 +1286,11 @@
                 loadVroGlobals();
                 apiP.then(function () { window.CbeApi.prepare(); window.CbeApi.startTypes(); });
                 editorP.then(function () {
-                    if ((link && link.run === "1") || pendingRun) { pendingRun = false; run([state.version]); }
+                    if ((link && link.run === "1") || pendingRun || (sampleLink && sampleLink.run)) {
+                        pendingRun = false;
+                        if (sampleLink) sampleLink.run = false;
+                        run([state.version]);
+                    }
                     tellParent({ type: "cbe-ready" });
                 });
             });

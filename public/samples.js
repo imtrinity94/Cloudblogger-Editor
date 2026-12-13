@@ -272,7 +272,7 @@ window.VRO_SAMPLES = [
             {
                 id: "modern-js",
                 title: "Modern JavaScript on 9.1",
-                code: "// ES6 that Orchestrator 9.1 parses (an 8.x server would not).\nconst vms = VcPlugin.getAllVirtualMachines();\nconst on = vms.filter(vm => vm.runtime.powerState.value === \"poweredOn\");\nconst byName = new Map(on.map(vm => [vm.name, vm.config.hardware.numCPU]));\nfor (const [name, cpu] of byName) {\n    System.log(`${name}: ${cpu} vCPU`);\n}\n// Array spread works too: [...byName.keys()]. Spread in a call, f(...args), does not.\nreturn Array.from(byName.keys());\n"
+                code: "// ES6 that Orchestrator 9.1 parses (an 8.x server would not).\nconst vms = VcPlugin.getAllVirtualMachines();\nconst on = vms.filter(vm => vm.runtime.powerState.value === \"poweredOn\");\nconst byName = new Map(on.map(vm => [vm.name, vm.config.hardware.numCPU]));\n// Note: for (const [k, v] of ...) is a syntax error on 9.1; use let (or var) there.\nfor (let [name, cpu] of byName) {\n    System.log(`${name}: ${cpu} vCPU`);\n}\n// Array spread works too: [...byName.keys()]. Spread in a call, f(...args), does not.\nreturn Array.from(byName.keys());\n"
             },
             {
                 id: "java-util",

@@ -2,6 +2,21 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.10.0 — 2026-12-13
+
+### Added
+- Landing page (`landing.html`): what the editor is, what it does, six runnable examples, the VCF Orchestrator Guide's runnable samples and blog posts paired with samples. First-time visitors to `/` see it once; shared links, embeds, `?editor` and returning users go straight to the editor.
+- Short sample links: `#sample=<id>` opens a built-in sample, `&run=1` also runs it once the engine is ready.
+- Test: every built-in sample must parse on Orchestrator 9.1.
+
+### Changed
+- Removed the "Orchestrator script runner" subtitle from the top bar.
+- About page: "Open the editor" goes to `./?editor`, the logo goes to the landing page.
+
+### Fixed
+- The "Modern JavaScript on 9.1" sample used `const` destructuring in `for…of`, which is a syntax error on a real 9.1 server; it now uses `let`.
+- A partial saved state in browser storage no longer stops the editor from starting.
+
 ## 3.9.1 — 2026-12-13
 
 ### Fixed

@@ -15,6 +15,8 @@ Earlier versions emulated vRO with the browser's own JavaScript engine. That cou
 
 The pages are fully static, so it hosts on Vercel and nothing is sent to a server. Versions up to 2.8.0 also ran 8.x (Rhino 1.7R4) and 9.0 (Rhino 1.7.15); 3.0.0 removed them.
 
+- Landing page: [/landing.html](https://cloudblogger-editor.vercel.app/landing.html). Built-in samples open with `#sample=<id>` (add `&run=1` to run on open).
+
 ## What behaves like Orchestrator
 
 - **Syntax and built-ins come from the real parser and runtime.** Arrow functions, `let`/`const`, template literals, `?.`, `??`, destructuring and array/object spread work; `class`, spread in a function call and `async` fail, with the server's messages. See the [measured feature matrix](docs/feature-matrix.md).

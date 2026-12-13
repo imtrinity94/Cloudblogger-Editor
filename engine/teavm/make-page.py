@@ -36,5 +36,25 @@ rep("CheerpJ is used under its Community license; Rhino is MPL 2.0.",
     "This page uses TeaVM (Apache 2.0); the Java engine page uses CheerpJ under its Community license; Rhino is MPL 2.0.")
 rep('<span class="txt">Loading Java runtime…</span>', '<span class="txt">Loading the engine…</span>')
 rep('<input type="checkbox" id="javaToggle"> Java access', '<input type="checkbox" id="javaToggle"> Java access ↗')
+# First visit to the main editor shows the landing page (3.10.0). Not for shared links (#code= / #sample=),
+# the guide's embedded runner, ?editor, or anyone who has used the editor or seen the landing page before.
+rep('    <meta charset="UTF-8">\n', '''    <meta charset="UTF-8">
+    <script>
+        (function () {
+            try {
+                var h = location.hash || "", q = location.search || "";
+                if (/[?&]editor(=|&|$)/.test(q)) {
+                    localStorage.setItem("cbe.landingSeen", "1");
+                    history.replaceState(null, "", location.pathname + h);
+                    return;
+                }
+                if (/(^|[#&])(code|sample)=/.test(h) || /embed=1/.test(h) || window.top !== window) return;
+                if (localStorage.getItem("cbe.landingSeen") === "1" || localStorage.getItem("cbe.state.v3")) return;
+                localStorage.setItem("cbe.landingSeen", "1");
+                if (localStorage.getItem("cbe.landingSeen") === "1") location.replace("landing.html");
+            } catch (e) { /* storage blocked: stay on the editor */ }
+        })();
+    </script>
+''')
 (root / "index.html").write_text(html, encoding="utf-8")
 print("wrote public/index.html (engine %s)" % ver)
