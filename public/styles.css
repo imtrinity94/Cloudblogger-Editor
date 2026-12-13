@@ -296,7 +296,7 @@ body[cds-theme="dark"] .cbe-head-icon .ico-moon { display: block; }
 .cbe-editor { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; padding: 14px 18px 14px; background: var(--bg); }
 
 /* Title row: script name, then Run / Inputs / Enlarge and the run state */
-.cbe-titlebar { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+.cbe-titlebar { display: flex; align-items: center; gap: 6px; min-height: 44px; flex-shrink: 0; }
 .cbe-title {
     margin: 0 14px 0 2px; font: 700 22px/44px var(--sans); color: var(--title);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw;
@@ -314,7 +314,10 @@ body[cds-theme="dark"] .cbe-head-icon .ico-moon { display: block; }
 .cbe-tabs {
     display: flex; gap: 4px; padding: 3px; width: fit-content; max-width: 100%; overflow-x: auto;
     background: var(--surface-2); border-radius: 999px;
+    overflow-y: hidden; flex-shrink: 0; scrollbar-width: none;
 }
+.cbe-tabs::-webkit-scrollbar { display: none; }
+.cbe-editor > .cbe-tabs { margin-top: 4px; }
 .cbe-tab {
     height: 30px; padding: 0 12px; flex: none;
     border: 0; border-radius: 999px; background: none; cursor: pointer;

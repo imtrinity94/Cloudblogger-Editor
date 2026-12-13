@@ -2,6 +2,11 @@
 
 All notable changes to Cloudblogger Editor. Newest first.
 
+## 3.11.1 — 2026-12-13
+
+### Fixed
+- Embedded runner (VCF Orchestrator Guide) and other widths under 860px: the title row wraps onto two lines again without sliding under the Script tab, so Run is visible and clickable. The segmented tab strip no longer shrinks into a scroll box with arrows.
+
 ## 3.11.0 — 2026-12-13
 
 ### Added
